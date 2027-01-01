@@ -86,7 +86,7 @@ export function IframeSandboxHost({
 
   return (
     <SandboxErrorBoundary>
-      <div className="of-card overflow-hidden" style={{ height: '560px' }}>
+      <div className="of-card overflow-hidden" style={{ height: '640px' }}>
         <iframe
           ref={iframeRef}
           src={src}

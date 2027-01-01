@@ -18,8 +18,9 @@ use omni_notes::{
 };
 use omni_pdf::{inspect_pdf, merge_pdfs, rotate_pdf_pages, split_pdf, watermark_pdf, PdfInfo};
 use omni_scanner::{
-    detect_document_bounds, export_scans_to_pdf, process_scan_page, CornerPoints, ScanFilter,
-    ScanPageResult,
+    detect_document_bounds, download_ocr_models, export_scans_to_pdf, extract_text_from_image,
+    get_ocr_models_dir, get_ocr_models_status, process_scan_page, CornerPoints, OcrDownloadEvent,
+    OcrModelsStatus, OcrResult, ScanFilter, ScanPageResult,
 };
 use omni_sys::{
     apply_bulk_rename, find_duplicates, preview_bulk_rename, search_files, search_text,
@@ -522,6 +523,36 @@ pub async fn scanner_export_pdf(
     let paths: Vec<PathBuf> = image_paths.into_iter().map(PathBuf::from).collect();
     let out = PathBuf::from(output_pdf);
     tokio::task::spawn_blocking(move || export_scans_to_pdf(&paths, &out))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub fn scanner_ocr_status() -> OcrModelsStatus {
+    let dir = get_ocr_models_dir();
+    get_ocr_models_status(&dir)
+}
+
+#[tauri::command]
+pub async fn scanner_ocr_download_models(
+    on_progress: Channel<OcrDownloadEvent>,
+) -> Result<OcrModelsStatus, OmniError> {
+    let dir = get_ocr_models_dir();
+    let chan = on_progress.clone();
+    let cancel = Arc::new(AtomicBool::new(false));
+    download_ocr_models(&dir, cancel, move |p| {
+        let _ = chan.send(p);
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn scanner_ocr_extract(image_path: String) -> Result<OcrResult, OmniError> {
+    let img = PathBuf::from(image_path);
+    let models_dir = get_ocr_models_dir();
+    tokio::task::spawn_blocking(move || extract_text_from_image(&img, &models_dir))
         .await
         .map_err(|e| OmniError::Processing {
             message: format!("Worker join error: {e}"),

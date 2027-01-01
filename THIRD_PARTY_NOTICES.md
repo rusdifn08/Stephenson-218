@@ -14,6 +14,8 @@ and clarifies how optional Tier 3/4 external software is kept legally isolated.
 | `reqwest` + `rustls` | MIT OR Apache-2.0 | Multi-stream HTTP `Range` download engine (`crates/omni-downloader`) |
 | `image` | MIT OR Apache-2.0 | Image decoding & encoding (`crates/omni-scanner`) |
 | `imageproc` | MIT | Document perspective warp & Otsu threshold (`crates/omni-scanner`) |
+| `ocrs` / `rten` | MIT OR Apache-2.0 | Offline pure-Rust OCR engine & neural inference runtime (`crates/omni-scanner`, on-demand `.onnx` models) |
+| `ocrs` / `rten` | MIT OR Apache-2.0 | Pure-Rust offline OCR engine & ONNX neural runtime (`crates/omni-scanner`) |
 | `ignore` / `grep-searcher` / `grep-regex` (`ripgrep` libs) | Unlicense OR MIT | Fast `.gitignore`-aware file & regex text search (`crates/omni-sys`) |
 | `walkdir` | Unlicense OR MIT | Directory walker (`crates/omni-sys`) |
 | `pulldown-cmark` | MIT | Offline GFM Markdown parser (`crates/omni-notes`) |

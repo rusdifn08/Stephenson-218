@@ -31,6 +31,26 @@
       "minRamMb": 1024,
       "androidRecommended": "tablet",
       "notes": "Hanya paket @univerjs/* inti Apache-2.0; @univerjs-pro/* diblokir."
+    },
+    {
+      "id": "excalidraw-pack",
+      "name": "Excalidraw Whiteboard (MIT On-Demand Pack)",
+      "license": "MIT",
+      "protocolRoot": "omniforge-pack://excalidraw-pack/",
+      "version": "planned",
+      "minRamMb": 512,
+      "androidRecommended": "all",
+      "notes": "Pack opsional; Creative Studio bawaan (Canvas ringan) sudah tersedia offline di Tier 2."
+    },
+    {
+      "id": "excalidraw",
+      "name": "Excalidraw Infinite Whiteboard",
+      "license": "MIT",
+      "protocolRoot": "omniforge-pack://excalidraw/",
+      "version": "planned",
+      "minRamMb": 512,
+      "androidRecommended": "all",
+      "notes": "Opsional static pack; versi ringan built-in tersedia di tab Creative Studio."
     }
   ]
 }

@@ -1,3 +1,10 @@
+pub mod ocr;
+pub use ocr::{
+    download_ocr_models, extract_text_from_image, get_ocr_models_dir, get_ocr_models_status,
+    OcrDownloadEvent, OcrModelsStatus, OcrResult, OCR_DETECTION_MODEL_FILE,
+    OCR_RECOGNITION_MODEL_FILE,
+};
+
 use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, GenericImageView, ImageBuffer, Luma, Rgb, RgbImage};
 use imageproc::contrast::otsu_level;

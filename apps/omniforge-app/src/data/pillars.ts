@@ -111,6 +111,20 @@ export const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['scan', 'scanner', 'tapscanner', 'camscanner', 'dokumen', 'crop', 'pdf'],
   },
   {
+    id: 'cmd-ocr',
+    title: 'OCR Offline (ocrs 0.14 + rten 0.28 — Tier 1 Rust)',
+    subtitle: 'Ekstrak teks dari foto/scan 100% lokal + simpan ke Catatan Markdown',
+    view: 'scanner',
+    keywords: ['ocr', 'ocrs', 'rten', 'text', 'teks', 'ekstrak', 'scan', 'onnx'],
+  },
+  {
+    id: 'cmd-creative-studio',
+    title: 'Creative Studio — Whiteboard & Screenshot Mockup (Tier 2)',
+    subtitle: 'Kanvas gambar vektor, export PNG/JSON, & pembungkus mockup gradien',
+    view: 'micro-apps',
+    keywords: ['whiteboard', 'excalidraw', 'mockup', 'screenshot', 'canvas', 'craft', 'creative'],
+  },
+  {
     id: 'cmd-oxipng',
     title: 'PNG Optimizer (oxipng — Tier 1 Rust)',
     subtitle: 'Kompresi PNG lossless paralel dengan Rayon',
@@ -165,6 +179,20 @@ export const COMMAND_ITEMS: CommandItem[] = [
     subtitle: 'PhotoCraft, PDFCraft, CADCraft, Blender, FreeCAD, LibreOffice, Krita, OBS',
     view: 'launcher-hub',
     keywords: ['launcher', 'blender', 'freecad', 'librecad', 'libreoffice', 'onlyoffice', 'krita', 'obs', 'photocraft', 'cadcraft'],
+  },
+  {
+    id: 'cmd-ocr',
+    title: 'OCR Offline (ocrs Rust + RTen)',
+    subtitle: 'Ekstrak teks dari foto/scan 100% offline & kirim ke Catatan Markdown',
+    view: 'scanner',
+    keywords: ['ocr', 'ocrs', 'rten', 'text', 'teks', 'ekstrak', 'scan', 'onnx'],
+  },
+  {
+    id: 'cmd-creative',
+    title: 'Creative Studio (Whiteboard & Mockup — Tier 2)',
+    subtitle: 'Kanvas whiteboard vektor & screenshot mockup frame 100% lokal',
+    view: 'micro-apps',
+    keywords: ['whiteboard', 'canvas', 'mockup', 'screenshot', 'craft', 'excalidraw', 'draw'],
   },
   {
     id: 'cmd-settings',

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Blocks, CheckCircle2, Terminal } from 'lucide-react';
+import { Blocks, CheckCircle2, Palette, Terminal } from 'lucide-react';
 import type { ThemeMode } from '@omniforge/design-tokens';
 import { IframeSandboxHost } from '../components/IframeSandboxHost';
 import { getModulePackStatus, type ModulePackStatus } from '../lib/tauri';
@@ -10,7 +10,9 @@ interface MicroAppsViewProps {
 }
 
 export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
-  const [activeTab, setActiveTab] = useState<'quick-tools' | 'omni-tools'>('quick-tools');
+  const [activeTab, setActiveTab] = useState<'quick-tools' | 'creative-studio' | 'omni-tools'>(
+    'quick-tools',
+  );
   const [packStatus, setPackStatus] = useState<ModulePackStatus | null>(null);
 
   useEffect(() => {
@@ -30,12 +32,19 @@ export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
           </h2>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setActiveTab('quick-tools')}
             className={`${activeTab === 'quick-tools' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
           >
-            Quick Tools Sandbox (Built-in)
+            Quick Tools Sandbox
+          </button>
+          <button
+            onClick={() => setActiveTab('creative-studio')}
+            className={`${activeTab === 'creative-studio' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
+          >
+            <Palette className="h-3.5 w-3.5" />
+            Creative Studio (Whiteboard & Mockup)
           </button>
           <button
             onClick={() => setActiveTab('omni-tools')}
@@ -51,6 +60,14 @@ export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
           moduleId="quick-tools"
           src="/modules/quick-tools/index.html"
           title="OmniForge Quick Tools Sandbox"
+          theme={theme}
+          onToast={onToast}
+        />
+      ) : activeTab === 'creative-studio' ? (
+        <IframeSandboxHost
+          moduleId="creative-studio"
+          src="/modules/creative-studio/index.html"
+          title="OmniForge Creative Studio"
           theme={theme}
           onToast={onToast}
         />

@@ -124,11 +124,11 @@ export function App() {
   const renderContent = () => {
     switch (activeView) {
       case 'home':
-        return <HomeDropzoneView lang={lang} onNavigate={openView} />;
+        return <HomeDropzoneView lang={lang} onNavigate={openView} onToast={pushToast} />;
       case 'downloader':
         return <DownloaderView onToast={pushToast} />;
       case 'scanner':
-        return <ScannerView onToast={pushToast} />;
+        return <ScannerView onToast={pushToast} onOpenNotes={() => openView('notes')} />;
       case 'image-lab':
         return <ImageLabView onToast={pushToast} />;
       case 'pdf-suite':
@@ -182,7 +182,7 @@ export function App() {
               <div className="truncate">
                 <div className="text-sm font-bold leading-none">{t.appName}</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  v0.1.0 • Wave 5
+                  v0.2.0 • Wave 6
                 </div>
               </div>
             </div>

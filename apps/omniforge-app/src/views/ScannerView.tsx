@@ -1,12 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { ScanLine, FolderOpen, Sparkles, FileDown, Trash2 } from 'lucide-react';
+import {
+  ScanLine,
+  FolderOpen,
+  Sparkles,
+  FileDown,
+  Trash2,
+  FileText,
+  Download,
+  Copy,
+  StickyNote,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 import {
   detectScanBounds,
+  downloadOcrModels,
   exportScansToPdf,
+  extractOcrText,
   formatBytes,
+  getOcrModelsStatus,
   isTauriRuntime,
   processScanPage,
+  saveMarkdownNote,
+  type OcrDownloadEvent,
+  type OcrModelsStatus,
+  type OcrResult,
   type PdfInfo,
   type ScanFilter,
   type ScanPageResult,
@@ -14,6 +33,7 @@ import {
 
 interface ScannerViewProps {
   onToast: (level: string, message: string) => void;
+  onOpenNotes?: () => void;
 }
 
 const FILTERS: { id: ScanFilter; label: string }[] = [
@@ -24,7 +44,7 @@ const FILTERS: { id: ScanFilter; label: string }[] = [
   { id: 'original', label: 'Original' },
 ];
 
-export function ScannerView({ onToast }: ScannerViewProps) {
+export function ScannerView({ onToast, onOpenNotes }: ScannerViewProps) {
   const [inputFiles, setInputFiles] = useState<string[]>([]);
   const [filter, setFilter] = useState<ScanFilter>('magicColor');
   const [autoCrop, setAutoCrop] = useState(true);
@@ -32,9 +52,21 @@ export function ScannerView({ onToast }: ScannerViewProps) {
   const [scanned, setScanned] = useState<ScanPageResult[]>([]);
   const [exportedPdf, setExportedPdf] = useState<PdfInfo | null>(null);
 
+  // Offline OCR (`ocrs` + `rten`) state
+  const [ocrStatus, setOcrStatus] = useState<OcrModelsStatus | null>(null);
+  const [downloadingOcr, setDownloadingOcr] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<OcrDownloadEvent | null>(null);
+  const [runningOcr, setRunningOcr] = useState(false);
+  const [ocrResult, setOcrResult] = useState<OcrResult | null>(null);
+  const [ocrText, setOcrText] = useState('');
+
+  useEffect(() => {
+    getOcrModelsStatus().then(setOcrStatus).catch(() => {});
+  }, []);
+
   const ensureTauri = () => {
     if (!isTauriRuntime()) {
-      onToast('info', 'Jalankan via Tauri Desktop untuk memproses scan dokumen secara lokal.');
+      onToast('info', 'Jalankan via Tauri Desktop untuk memproses scan & OCR secara lokal.');
       return false;
     }
     return true;
@@ -87,6 +119,71 @@ export function ScannerView({ onToast }: ScannerViewProps) {
       );
       setExportedPdf(info);
       onToast('success', `PDF multi-halaman berhasil diekspor (${info.pageCount} halaman, 0 watermark)!`);
+    } catch (err) {
+      onToast('error', String(err));
+    }
+  };
+
+  const handleDownloadOcrModels = async () => {
+    if (!ensureTauri()) return;
+    setDownloadingOcr(true);
+    setOcrProgress(null);
+    try {
+      const status = await downloadOcrModels((ev) => setOcrProgress(ev));
+      setOcrStatus(status);
+      onToast('success', 'Model OCR offline (text-detection + text-recognition) siap digunakan!');
+    } catch (err) {
+      onToast('error', String(err));
+    } finally {
+      setDownloadingOcr(false);
+    }
+  };
+
+  const runOcrOnPath = async (imagePath: string) => {
+    if (!ensureTauri()) return;
+    setRunningOcr(true);
+    try {
+      const res = await extractOcrText(imagePath);
+      setOcrResult(res);
+      setOcrText(res.text);
+      onToast('success', `OCR selesai: ${res.wordCount} kata diekstrak (${res.elapsedMs} ms).`);
+    } catch (err) {
+      onToast('error', String(err));
+    } finally {
+      setRunningOcr(false);
+    }
+  };
+
+  const handlePickAndOcr = async () => {
+    if (!ensureTauri()) return;
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: 'Images for OCR', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    });
+    if (!selected || Array.isArray(selected)) return;
+    await runOcrOnPath(selected);
+  };
+
+  const handleCopyOcr = async () => {
+    if (!ocrText) return;
+    try {
+      await navigator.clipboard.writeText(ocrText);
+      onToast('success', 'Teks hasil OCR disalin ke clipboard.');
+    } catch {
+      onToast('error', 'Gagal menyalin teks ke clipboard.');
+    }
+  };
+
+  const handleSendToNotes = async () => {
+    if (!ensureTauri() || !ocrText.trim()) return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const slug = `ocr-${stamp}`;
+    const srcName = ocrResult?.inputPath.split(/[/\\]/).pop() ?? 'gambar';
+    const md = `# Hasil OCR — ${srcName}\n\n> Diekstrak 100% offline dengan \`ocrs\` + \`rten\` (${ocrResult?.wordCount ?? 0} kata, ${ocrResult?.elapsedMs ?? 0} ms)\n\n${ocrText}\n`;
+    try {
+      await saveMarkdownNote(slug, md);
+      onToast('success', `Disimpan ke Catatan Markdown (${slug}.md).`);
+      onOpenNotes?.();
     } catch (err) {
       onToast('error', String(err));
     }
@@ -147,6 +244,126 @@ export function ScannerView({ onToast }: ScannerViewProps) {
         </div>
       </div>
 
+      {/* Offline Rust OCR Panel (ocrs + rten) */}
+      <div className="of-card space-y-4 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold" style={{ color: 'var(--of-accent)' }}>
+              OFFLINE AI OCR • `ocrs 0.14` + `rten 0.28` (0 MB di Installer Inti)
+            </div>
+            <h3 className="mt-1 flex items-center gap-2 text-lg font-bold">
+              <FileText className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
+              Ekstrak Teks Gambar (OCR Offline)
+            </h3>
+            <p className="mt-1 text-xs" style={{ color: 'var(--of-muted)' }}>
+              Model neural ONNX (`text-detection.onnx` + `text-recognition.onnx`, ~{ocrStatus?.totalExpectedMb ?? 11.6} MB)
+              diunduh sekali saat dibutuhkan dan dijalankan 100% lokal (aman untuk W^X Android & privasi penuh).
+            </p>
+          </div>
+
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+            style={{
+              background: ocrStatus?.ready ? 'rgba(16,185,129,0.14)' : 'rgba(245,158,11,0.14)',
+              color: ocrStatus?.ready ? 'var(--of-success)' : 'var(--of-warning)',
+            }}
+          >
+            {ocrStatus?.ready ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5" /> Model Siap
+              </>
+            ) : (
+              <>
+                <AlertCircle className="h-3.5 w-3.5" /> Model Belum Diunduh
+              </>
+            )}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!ocrStatus?.ready && (
+            <button
+              disabled={downloadingOcr}
+              onClick={handleDownloadOcrModels}
+              className="of-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" />
+              {downloadingOcr ? 'Mengunduh Model...' : 'Unduh Model OCR (~11.6 MB)'}
+            </button>
+          )}
+          <button
+            disabled={runningOcr || downloadingOcr || !ocrStatus?.ready}
+            onClick={handlePickAndOcr}
+            className={`${ocrStatus?.ready ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-50`}
+          >
+            <FileText className="h-4 w-4" />
+            {runningOcr ? 'Mengekstrak Teks...' : 'OCR Gambar Langsung'}
+          </button>
+          {ocrStatus && (
+            <span className="truncate font-mono text-[10px]" style={{ color: 'var(--of-muted)' }}>
+              {ocrStatus.modelsDir}
+            </span>
+          )}
+        </div>
+
+        {downloadingOcr && ocrProgress && (
+          <div className="of-elevated space-y-1.5 rounded-lg p-3 text-xs">
+            <div className="flex items-center justify-between font-semibold">
+              <span>
+                [{ocrProgress.step}/{ocrProgress.totalSteps}] {ocrProgress.modelName}
+              </span>
+              <span>{ocrProgress.percent.toFixed(1)}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-black/30">
+              <div
+                className="h-full transition-all"
+                style={{
+                  width: `${Math.min(100, Math.max(2, ocrProgress.percent))}%`,
+                  background: 'var(--of-accent)',
+                }}
+              />
+            </div>
+            <div style={{ color: 'var(--of-muted)' }}>
+              {formatBytes(ocrProgress.downloadedBytes)}
+              {ocrProgress.totalBytes ? ` / ${formatBytes(ocrProgress.totalBytes)}` : ''}
+            </div>
+          </div>
+        )}
+
+        {ocrResult && (
+          <div className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--of-border)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div style={{ color: 'var(--of-muted)' }}>
+                <b>{ocrResult.lineCount}</b> baris • <b>{ocrResult.wordCount}</b> kata •{' '}
+                <b>{ocrResult.elapsedMs}</b> ms •{' '}
+                <span className="font-mono">{ocrResult.inputPath.split(/[/\\]/).pop()}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={handleCopyOcr}
+                  className="of-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Salin Teks
+                </button>
+                <button
+                  onClick={handleSendToNotes}
+                  className="of-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold"
+                >
+                  <StickyNote className="h-3.5 w-3.5" /> Simpan ke Catatan Markdown
+                </button>
+              </div>
+            </div>
+            <textarea
+              value={ocrText}
+              onChange={(e) => setOcrText(e.target.value)}
+              rows={8}
+              placeholder="Tidak ada teks terdeteksi."
+              className="of-elevated w-full rounded-lg p-3 font-mono text-xs outline-none"
+            />
+          </div>
+        )}
+      </div>
+
       {scanned.length > 0 && (
         <div className="of-card space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -178,9 +395,19 @@ export function ScannerView({ onToast }: ScannerViewProps) {
                     {s.width}×{s.height} px • Filter: {s.filter} • {s.cropped ? 'Auto-cropped' : 'Full frame'}
                   </div>
                 </div>
-                <span className="font-semibold" style={{ color: 'var(--of-success)' }}>
-                  {formatBytes(s.outputBytes)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    disabled={runningOcr || !ocrStatus?.ready}
+                    onClick={() => runOcrOnPath(s.outputPath)}
+                    className="of-btn-secondary inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+                    title={ocrStatus?.ready ? 'Jalankan OCR offline pada halaman ini' : 'Unduh model OCR terlebih dahulu'}
+                  >
+                    <FileText className="h-3 w-3" /> OCR
+                  </button>
+                  <span className="font-semibold" style={{ color: 'var(--of-success)' }}>
+                    {formatBytes(s.outputBytes)}
+                  </span>
+                </div>
               </div>
             ))}
           </div>

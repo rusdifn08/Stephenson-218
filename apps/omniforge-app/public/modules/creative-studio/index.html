@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OmniForge Creative Studio (Whiteboard & Mockup)</title>
+    <style>
+      :root {
+        --of-bg: #0b0e14;
+        --of-surface: #121722;
+        --of-surface-elevated: #1a2130;
+        --of-border: #263044;
+        --of-fg: #e8edf5;
+        --of-muted: #8fa0b8;
+        --of-accent: #3b82f6;
+        --of-accent-fg: #ffffff;
+        --of-success: #10b981;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 14px;
+        background: var(--of-bg);
+        color: var(--of-fg);
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        font-size: 13px;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .badge {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        background: var(--of-surface-elevated);
+        border: 1px solid var(--of-border);
+        color: var(--of-muted);
+      }
+      .tabs, .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      button, select, input[type="range"] {
+        font-family: inherit;
+      }
+      .btn {
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--of-border);
+        background: var(--of-surface-elevated);
+        color: var(--of-fg);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .btn.active, .btn.primary {
+        background: var(--of-accent);
+        color: var(--of-accent-fg);
+        border-color: var(--of-accent);
+      }
+      .card {
+        background: var(--of-surface);
+        border: 1px solid var(--of-border);
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .canvas-wrap {
+        margin-top: 10px;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--of-border);
+        background: #0f172a;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--of-muted);
+      }
+      .row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .hidden { display: none !important; }
+      input[type="color"] {
+        width: 28px;
+        height: 26px;
+        padding: 0;
+        border: 1px solid var(--of-border);
+        border-radius: 6px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .preset {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        border: 2px solid transparent;
+        cursor: pointer;
+      }
+      .preset.active { border-color: #ffffff; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <div class="tabs">
+        <button class="btn active" id="tab-board">Whiteboard Canvas</button>
+        <button class="btn" id="tab-mockup">Screenshot Mockup (Craft Anything)</button>
+      </div>
+      <span class="badge">Tier 2 Sandbox • @omniforge/bridge v1 • 0 Network</span>
+    </div>
+
+    <!-- WHITEBOARD -->
+    <section id="panel-board" class="card">
+      <div class="toolbar">
+        <button class="btn active" data-tool="pen">Pena</button>
+        <button class="btn" data-tool="rect">Kotak</button>
+        <button class="btn" data-tool="arrow">Panah</button>
+        <button class="btn" data-tool="text">Teks</button>
+        <input type="color" id="wb-color" value="#38bdf8" title="Warna" />
+        <label style="color:var(--of-muted);font-size:12px;">
+          Tebal <input type="range" id="wb-size" min="1" max="14" value="3" style="width:70px;" />
+        </label>
+        <button class="btn" id="wb-undo">Undo</button>
+        <button class="btn" id="wb-clear">Bersihkan</button>
+        <button class="btn" id="wb-save-json">Simpan JSON</button>
+        <button class="btn" id="wb-load-json">Muat JSON</button>
+        <button class="btn primary" id="wb-export">Ekspor PNG</button>
+        <input type="file" id="wb-json-input" accept=".json" class="hidden" />
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="wb-canvas" width="960" height="410"></canvas>
+      </div>
+    </section>
+
+    <!-- MOCKUP STUDIO -->
+    <section id="panel-mockup" class="card hidden">
+      <div class="toolbar" style="margin-bottom:8px;">
+        <button class="btn primary" id="mk-pick">Pilih Gambar Screenshot</button>
+        <input type="file" id="mk-file" accept="image/*" class="hidden" />
+        <button class="btn" id="mk-export">Ekspor Mockup PNG</button>
+        <div class="row">
+          <span>Gradien:</span>
+          <div class="preset active" data-grad="linear-gradient(135deg,#0f172a,#1d4ed8,#7c3aed)" style="background:linear-gradient(135deg,#0f172a,#1d4ed8,#7c3aed)"></div>
+          <div class="preset" data-grad="linear-gradient(135deg,#064e3b,#059669,#34d399)" style="background:linear-gradient(135deg,#064e3b,#059669,#34d399)"></div>
+          <div class="preset" data-grad="linear-gradient(135deg,#7c2d12,#ea580c,#facc15)" style="background:linear-gradient(135deg,#7c2d12,#ea580c,#facc15)"></div>
+          <div class="preset" data-grad="linear-gradient(135deg,#1f2937,#4b5563,#9ca3af)" style="background:linear-gradient(135deg,#1f2937,#4b5563,#9ca3af)"></div>
+        </div>
+      </div>
+      <div class="row">
+        <label>Padding <input type="range" id="mk-pad" min="20" max="96" value="48" /></label>
+        <label>Radius <input type="range" id="mk-rad" min="0" max="28" value="14" /></label>
+        <label>Shadow <input type="range" id="mk-shd" min="0" max="48" value="24" /></label>
+        <label><input type="checkbox" id="mk-chrome" checked /> Window Frame</label>
+        <span style="margin-left:auto;">Tip: Anda juga bisa <b>Ctrl+V</b> tempel screenshot</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="mk-canvas" width="960" height="410"></canvas>
+      </div>
+    </section>
+
+    <script>
+      function sendBridge(namespace, action, payload) {
+        const id = Date.now() + '-' + Math.random().toString(16).slice(2);
+        window.parent.postMessage({ v: 1, id, namespace, action, payload }, '*');
+      }
+      function applyTokens(tokens) {
+        if (!tokens) return;
+        const root = document.documentElement.style;
+        const map = {
+          bg: '--of-bg', surface: '--of-surface', surfaceElevated: '--of-surface-elevated',
+          border: '--of-border', fg: '--of-fg', muted: '--of-muted',
+          accent: '--of-accent', accentFg: '--of-accent-fg', success: '--of-success',
+        };
+        for (const [k, cssVar] of Object.entries(map)) {
+          if (tokens[k]) root.setProperty(cssVar, tokens[k]);
+        }
+      }
+      window.addEventListener('message', (e) => {
+        const m = e.data;
+        if (!m || m.v !== 1) return;
+        if (m.topic === 'theme:changed') applyTokens(m.payload?.tokens);
+        else if (m.ok && m.data?.tokens) applyTokens(m.data.tokens);
+      });
+      sendBridge('theme', 'getTokens');
+
+      function toast(level, message) { sendBridge('notify', 'toast', { level, message }); }
+
+      // Tabs
+      const tabBoard = document.getElementById('tab-board');
+      const tabMockup = document.getElementById('tab-mockup');
+      const panelBoard = document.getElementById('panel-board');
+      const panelMockup = document.getElementById('panel-mockup');
+      tabBoard.onclick = () => {
+        tabBoard.classList.add('active'); tabMockup.classList.remove('active');
+        panelBoard.classList.remove('hidden'); panelMockup.classList.add('hidden');
+      };
+      tabMockup.onclick = () => {
+        tabMockup.classList.add('active'); tabBoard.classList.remove('active');
+        panelMockup.classList.remove('hidden'); panelBoard.classList.add('hidden');
+        drawMockup();
+      };
+
+      // --- WHITEBOARD ---
+      const wb = document.getElementById('wb-canvas');
+      const wctx = wb.getContext('2d');
+      let tool = 'pen';
+      let shapes = [];
+      let drawing = false;
+      let startPt = null;
+      let currentPen = null;
+
+      document.querySelectorAll('[data-tool]').forEach((b) => {
+        b.onclick = () => {
+          document.querySelectorAll('[data-tool]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          tool = b.dataset.tool;
+        };
+      });
+
+      function canvasPt(canvas, e) {
+        const r = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - r.left) * (canvas.width / r.width),
+          y: (e.clientY - r.top) * (canvas.height / r.height),
+        };
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, size) {
+        const head = Math.max(10, size * 3.2);
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+        ctx.closePath(); ctx.fill();
+      }
+
+      function renderBoard(preview) {
+        wctx.fillStyle = '#0f172a';
+        wctx.fillRect(0, 0, wb.width, wb.height);
+        wctx.strokeStyle = 'rgba(148,163,184,0.12)';
+        wctx.lineWidth = 1;
+        for (let x = 0; x < wb.width; x += 28) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, wb.height); wctx.stroke(); }
+        for (let y = 0; y < wb.height; y += 28) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(wb.width, y); wctx.stroke(); }
+
+        const list = preview ? [...shapes, preview] : shapes;
+        for (const s of list) {
+          wctx.strokeStyle = s.color;
+          wctx.fillStyle = s.color;
+          wctx.lineWidth = s.size;
+          wctx.lineCap = 'round';
+          wctx.lineJoin = 'round';
+          if (s.type === 'pen' && s.pts.length > 0) {
+            wctx.beginPath();
+            wctx.moveTo(s.pts[0].x, s.pts[0].y);
+            for (let i = 1; i < s.pts.length; i++) wctx.lineTo(s.pts[i].x, s.pts[i].y);
+            wctx.stroke();
+          } else if (s.type === 'rect') {
+            wctx.strokeRect(s.x, s.y, s.w, s.h);
+          } else if (s.type === 'arrow') {
+            drawArrow(wctx, s.x1, s.y1, s.x2, s.y2, s.size);
+          } else if (s.type === 'text') {
+            wctx.font = `bold ${Math.max(14, s.size * 5)}px Inter, sans-serif`;
+            wctx.fillText(s.text, s.x, s.y);
+          }
+        }
+      }
+
+      wb.addEventListener('pointerdown', (e) => {
+        const pt = canvasPt(wb, e);
+        const color = document.getElementById('wb-color').value;
+        const size = Number(document.getElementById('wb-size').value);
+        if (tool === 'text') {
+          const text = prompt('Masukkan teks:');
+          if (text) { shapes.push({ type: 'text', x: pt.x, y: pt.y, text, color, size }); renderBoard(); }
+          return;
+        }
+        drawing = true;
+        startPt = pt;
+        if (tool === 'pen') currentPen = { type: 'pen', color, size, pts: [pt] };
+      });
+      wb.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        const pt = canvasPt(wb, e);
+        const color = document.getElementById('wb-color').value;
+        const size = Number(document.getElementById('wb-size').value);
+        if (tool === 'pen' && currentPen) {
+          currentPen.pts.push(pt);
+          renderBoard(currentPen);
+        } else if (tool === 'rect') {
+          renderBoard({ type: 'rect', x: startPt.x, y: startPt.y, w: pt.x - startPt.x, h: pt.y - startPt.y, color, size });
+        } else if (tool === 'arrow') {
+          renderBoard({ type: 'arrow', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y, color, size });
+        }
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (!drawing) return;
+        drawing = false;
+        const pt = canvasPt(wb, e);
+        const color = document.getElementById('wb-color').value;
+        const size = Number(document.getElementById('wb-size').value);
+        if (tool === 'pen' && currentPen) { shapes.push(currentPen); currentPen = null; }
+        else if (tool === 'rect') { shapes.push({ type: 'rect', x: startPt.x, y: startPt.y, w: pt.x - startPt.x, h: pt.y - startPt.y, color, size }); }
+        else if (tool === 'arrow') { shapes.push({ type: 'arrow', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y, color, size }); }
+        renderBoard();
+      });
+
+      document.getElementById('wb-undo').onclick = () => { shapes.pop(); renderBoard(); };
+      document.getElementById('wb-clear').onclick = () => { shapes = []; renderBoard(); };
+      document.getElementById('wb-export').onclick = () => {
+        const a = document.createElement('a');
+        a.download = 'omniforge-whiteboard.png';
+        a.href = wb.toDataURL('image/png');
+        a.click();
+        toast('success', 'Whiteboard berhasil diekspor ke PNG!');
+      };
+      document.getElementById('wb-save-json').onclick = () => {
+        const blob = new Blob([JSON.stringify(shapes, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.download = 'omniforge-whiteboard.json';
+        a.href = URL.createObjectURL(blob);
+        a.click();
+      };
+      document.getElementById('wb-load-json').onclick = () => document.getElementById('wb-json-input').click();
+      document.getElementById('wb-json-input').onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        f.text().then((txt) => {
+          try { shapes = JSON.parse(txt); renderBoard(); toast('success', 'Canvas JSON dimuat!'); }
+          catch { toast('error', 'File JSON tidak valid.'); }
+        });
+      };
+      renderBoard();
+
+      // --- MOCKUP STUDIO ---
+      const mk = document.getElementById('mk-canvas');
+      const mctx = mk.getContext('2d');
+      let mkImg = null;
+      let gradStops = ['#0f172a', '#1d4ed8', '#7c3aed'];
+
+      document.querySelectorAll('.preset').forEach((p, idx) => {
+        const palettes = [
+          ['#0f172a', '#1d4ed8', '#7c3aed'],
+          ['#064e3b', '#059669', '#34d399'],
+          ['#7c2d12', '#ea580c', '#facc15'],
+          ['#1f2937', '#4b5563', '#9ca3af'],
+        ];
+        p.onclick = () => {
+          document.querySelectorAll('.preset').forEach((x) => x.classList.remove('active'));
+          p.classList.add('active');
+          gradStops = palettes[idx];
+          drawMockup();
+        };
+      });
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawMockup() {
+        const pad = Number(document.getElementById('mk-pad').value);
+        const rad = Number(document.getElementById('mk-rad').value);
+        const shd = Number(document.getElementById('mk-shd').value);
+        const chrome = document.getElementById('mk-chrome').checked;
+        const barH = chrome ? 28 : 0;
+
+        const grad = mctx.createLinearGradient(0, 0, mk.width, mk.height);
+        grad.addColorStop(0, gradStops[0]);
+        grad.addColorStop(0.5, gradStops[1]);
+        grad.addColorStop(1, gradStops[2]);
+        mctx.fillStyle = grad;
+        mctx.fillRect(0, 0, mk.width, mk.height);
+
+        const maxW = mk.width - pad * 2;
+        const maxH = mk.height - pad * 2 - barH;
+        let dw = maxW * 0.85;
+        let dh = maxH * 0.85;
+        if (mkImg) {
+          const s = Math.min(maxW / mkImg.width, maxH / mkImg.height);
+          dw = mkImg.width * s;
+          dh = mkImg.height * s;
+        }
+        const x = (mk.width - dw) / 2;
+        const y = (mk.height - (dh + barH)) / 2;
+
+        mctx.save();
+        mctx.shadowColor = 'rgba(0,0,0,0.52)';
+        mctx.shadowBlur = shd;
+        mctx.shadowOffsetY = Math.round(shd * 0.35);
+        roundRect(mctx, x, y, dw, dh + barH, rad);
+        mctx.fillStyle = '#111827';
+        mctx.fill();
+        mctx.restore();
+
+        mctx.save();
+        roundRect(mctx, x, y, dw, dh + barH, rad);
+        mctx.clip();
+        if (chrome) {
+          mctx.fillStyle = '#1e293b';
+          mctx.fillRect(x, y, dw, barH);
+          ['#ef4444', '#f59e0b', '#10b981'].forEach((c, i) => {
+            mctx.beginPath(); mctx.fillStyle = c; mctx.arc(x + 16 + i * 18, y + 14, 5, 0, Math.PI * 2); mctx.fill();
+          });
+        }
+        if (mkImg) {
+          mctx.drawImage(mkImg, x, y + barH, dw, dh);
+        } else {
+          mctx.fillStyle = '#0f172a';
+          mctx.fillRect(x, y + barH, dw, dh);
+          mctx.fillStyle = '#94a3b8';
+          mctx.font = '600 18px Inter, sans-serif';
+          mctx.textAlign = 'center';
+          mctx.fillText('Pilih gambar atau tekan Ctrl+V untuk mockup instan', mk.width / 2, y + barH + dh / 2);
+        }
+        mctx.restore();
+      }
+
+      ['mk-pad', 'mk-rad', 'mk-shd', 'mk-chrome'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', drawMockup);
+      });
+      document.getElementById('mk-pick').onclick = () => document.getElementById('mk-file').click();
+      function loadBlob(blob) {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { mkImg = img; drawMockup(); URL.revokeObjectURL(url); toast('success', 'Gambar dimuat ke Mockup Studio!'); };
+        img.src = url;
+      }
+      document.getElementById('mk-file').onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (f) loadBlob(f);
+      };
+      window.addEventListener('paste', (e) => {
+        const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith('image/'));
+        if (item) { const f = item.getAsFile(); if (f) { tabMockup.click(); loadBlob(f); } }
+      });
+      document.getElementById('mk-export').onclick = () => {
+        const a = document.createElement('a');
+        a.download = 'omniforge-mockup.png';
+        a.href = mk.toDataURL('image/png');
+        a.click();
+        toast('success', 'Mockup PNG berhasil diekspor!');
+      };
+      drawMockup();
+    </script>
+  </body>
+</html>

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { ViewId } from '../data/pillars';
 import type { Lang } from '../i18n/translations';
+import { SmartClipboardBar } from '../components/SmartClipboardBar';
 import { TRANSLATIONS } from '../i18n/translations';
 
 interface DroppedFileInfo {
@@ -65,9 +66,10 @@ function classifyFile(fileName: string): DroppedFileInfo {
 interface HomeDropzoneViewProps {
   lang: Lang;
   onNavigate: (view: ViewId) => void;
+  onToast: (level: string, message: string) => void;
 }
 
-export function HomeDropzoneView({ lang, onNavigate }: HomeDropzoneViewProps) {
+export function HomeDropzoneView({ lang, onNavigate, onToast }: HomeDropzoneViewProps) {
   const t = TRANSLATIONS[lang];
   const [dragging, setDragging] = useState(false);
   const [dropped, setDropped] = useState<DroppedFileInfo[]>([]);
@@ -152,6 +154,9 @@ export function HomeDropzoneView({ lang, onNavigate }: HomeDropzoneViewProps) {
           </div>
         </div>
       )}
+
+      {/* Opt-in Smart Clipboard Bar (FR-02) */}
+      <SmartClipboardBar onNavigate={onNavigate} onToast={onToast} />
 
       {/* Quick Launch PoC Cards */}
       <div>
