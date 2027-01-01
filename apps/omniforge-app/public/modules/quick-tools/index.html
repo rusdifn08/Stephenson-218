@@ -40,6 +40,7 @@
         color: var(--of-muted);
         cursor: pointer;
         font-weight: 600;
+        font-size: 12.5px;
       }
       .tab.active {
         background: var(--of-accent);
@@ -52,17 +53,26 @@
         border-radius: 12px;
         padding: 14px;
       }
-      textarea {
+      textarea, input[type="text"] {
         width: 100%;
-        min-height: 150px;
         padding: 10px;
         border-radius: 10px;
         border: 1px solid var(--of-border);
         background: var(--of-surface-elevated);
         color: var(--of-fg);
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 13px;
+        font-size: 12.5px;
+      }
+      textarea {
+        min-height: 136px;
         resize: vertical;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 8px;
       }
       .actions {
         display: flex;
@@ -78,6 +88,7 @@
         color: var(--of-fg);
         cursor: pointer;
         font-weight: 600;
+        font-size: 12px;
       }
       button.action.primary {
         background: var(--of-accent);
@@ -113,6 +124,37 @@
         margin-bottom: 10px;
       }
       .err { color: var(--of-danger); font-size: 12px; margin-top: 6px; }
+      .tbl-wrap {
+        margin-top: 10px;
+        max-height: 210px;
+        overflow: auto;
+        border: 1px solid var(--of-border);
+        border-radius: 9px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th, td {
+        border-bottom: 1px solid var(--of-border);
+        padding: 6px 8px;
+        text-align: left;
+      }
+      th {
+        background: var(--of-surface-elevated);
+        position: sticky;
+        top: 0;
+        font-weight: 700;
+      }
+      .hidden { display: none !important; }
+      label.flag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--of-muted);
+      }
     </style>
   </head>
   <body>
@@ -122,10 +164,18 @@
       <button class="tab" data-tab="base64">Base64</button>
       <button class="tab" data-tab="hash">SHA-256 Hash</button>
       <button class="tab" data-tab="stats">Text Stats</button>
+      <button class="tab" data-tab="csv">CSV ↔ JSON / Table</button>
+      <button class="tab" data-tab="regex">Regex & IDs</button>
     </div>
 
     <div class="card">
-      <textarea id="input" placeholder="Paste text, JSON, or input data here..."></textarea>
+      <div id="regex-bar" class="row hidden">
+        <input type="text" id="regex-pat" placeholder="Regex pattern, e.g. \\b[A-Z]{2,}\\b" style="flex:1;min-width:200px;" />
+        <label class="flag"><input type="checkbox" id="flag-g" checked /> g</label>
+        <label class="flag"><input type="checkbox" id="flag-i" checked /> i</label>
+        <label class="flag"><input type="checkbox" id="flag-m" /> m</label>
+      </div>
+      <textarea id="input" placeholder="Paste text, JSON, CSV, or input data here..."></textarea>
       <div class="actions" id="actions"></div>
       <textarea id="output" readonly placeholder="Output will appear here..."></textarea>
       <div id="extra"></div>
@@ -139,6 +189,11 @@
       const actionsEl = document.getElementById('actions');
       const extraEl = document.getElementById('extra');
       const errEl = document.getElementById('err');
+      const regexBar = document.getElementById('regex-bar');
+      const regexPat = document.getElementById('regex-pat');
+      const flagG = document.getElementById('flag-g');
+      const flagI = document.getElementById('flag-i');
+      const flagM = document.getElementById('flag-m');
       let currentTab = 'json';
 
       function applyTokens(tokens) {
@@ -192,6 +247,74 @@
         return b;
       }
 
+      // RFC-4180 CSV parser handling quoted fields & escaped quotes
+      function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') { cell += '"'; i++; }
+            else if (ch === '"') inQuotes = false;
+            else cell += ch;
+          } else {
+            if (ch === '"') inQuotes = true;
+            else if (ch === ',') { row.push(cell); cell = ''; }
+            else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+            else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+            else cell += ch;
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell);
+          rows.push(row);
+        }
+        return rows.filter((r) => !(r.length === 1 && r[0].trim() === ''));
+      }
+
+      function escapeCsvCell(val) {
+        const s = String(val ?? '');
+        if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function renderSafeTable(rows) {
+        extraEl.innerHTML = '';
+        if (!rows || rows.length === 0) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'tbl-wrap';
+        const tbl = document.createElement('table');
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        rows[0].forEach((h) => {
+          const th = document.createElement('th');
+          th.textContent = h;
+          hr.appendChild(th);
+        });
+        thead.appendChild(hr);
+        tbl.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        const maxRows = Math.min(rows.length, 51);
+        for (let r = 1; r < maxRows; r++) {
+          const tr = document.createElement('tr');
+          rows[0].forEach((_, cIdx) => {
+            const td = document.createElement('td');
+            td.textContent = rows[r][cIdx] ?? '';
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        extraEl.appendChild(wrap);
+      }
+
       function updateStats() {
         if (currentTab !== 'stats') return;
         const text = inputEl.value;
@@ -207,10 +330,40 @@
         </div>`;
       }
 
+      function runRegex() {
+        setErr('');
+        const pat = regexPat.value;
+        if (!pat) { outputEl.value = 'Enter a regex pattern above.'; return; }
+        const flags = (flagG.checked ? 'g' : '') + (flagI.checked ? 'i' : '') + (flagM.checked ? 'm' : '');
+        try {
+          const re = new RegExp(pat, flags);
+          const matches = [];
+          if (flagG.checked) {
+            let m;
+            let guard = 0;
+            while ((m = re.exec(inputEl.value)) !== null && guard < 500) {
+              guard++;
+              matches.push({ index: m.index, match: m[0], groups: m.slice(1) });
+              if (m[0].length === 0) re.lastIndex++;
+            }
+          } else {
+            const m = re.exec(inputEl.value);
+            if (m) matches.push({ index: m.index, match: m[0], groups: m.slice(1) });
+          }
+          outputEl.value = `Matches: ${matches.length}\n\n` + matches
+            .map((m, i) => `#${i + 1} [idx ${m.index}] "${m.match}"` + (m.groups.length ? `  groups: ${JSON.stringify(m.groups)}` : ''))
+            .join('\n');
+        } catch (e) {
+          setErr('Invalid regex: ' + String(e));
+        }
+      }
+
       function renderActions() {
         actionsEl.innerHTML = '';
         extraEl.innerHTML = '';
         setErr('');
+        regexBar.classList.toggle('hidden', currentTab !== 'regex');
+
         if (currentTab === 'json') {
           actionsEl.append(
             makeBtn('Format (2 spaces)', true, () => {
@@ -254,6 +407,76 @@
               sendBridge('notify', 'toast', { level: 'info', message: 'SHA-256 calculated locally' });
             }),
             makeBtn('Copy Hash', false, copyOut)
+          );
+        } else if (currentTab === 'csv') {
+          actionsEl.append(
+            makeBtn('CSV → JSON + Table', true, () => {
+              const rows = parseCsv(inputEl.value);
+              if (rows.length < 1) { setErr('Paste valid CSV rows.'); return; }
+              const headers = rows[0];
+              const objects = rows.slice(1).map((r) => {
+                const o = {};
+                headers.forEach((h, i) => { o[h || `col_${i + 1}`] = r[i] ?? ''; });
+                return o;
+              });
+              outputEl.value = JSON.stringify(objects, null, 2);
+              renderSafeTable(rows);
+            }),
+            makeBtn('JSON → CSV', false, () => {
+              try {
+                const arr = JSON.parse(inputEl.value);
+                if (!Array.isArray(arr) || arr.length === 0) throw new Error('Input must be a non-empty JSON array.');
+                const headers = Array.from(new Set(arr.flatMap((o) => Object.keys(o))));
+                const lines = [headers.map(escapeCsvCell).join(',')];
+                arr.forEach((o) => lines.push(headers.map((h) => escapeCsvCell(o[h])).join(',')));
+                outputEl.value = lines.join('\n');
+                renderSafeTable([headers, ...arr.map((o) => headers.map((h) => String(o[h] ?? '')))]);
+              } catch (e) { setErr(String(e)); }
+            }),
+            makeBtn('CSV → Markdown Table', false, () => {
+              const rows = parseCsv(inputEl.value);
+              if (rows.length < 1) { setErr('Paste valid CSV rows.'); return; }
+              const sep = rows[0].map(() => '---');
+              const md = [
+                '| ' + rows[0].join(' | ') + ' |',
+                '| ' + sep.join(' | ') + ' |',
+                ...rows.slice(1).map((r) => '| ' + rows[0].map((_, i) => r[i] ?? '').join(' | ') + ' |'),
+              ];
+              outputEl.value = md.join('\n');
+              renderSafeTable(rows);
+            }),
+            makeBtn('Sample CSV', false, () => {
+              inputEl.value = 'name,role,note\nOmniForge,Super-App,"Rust + Tauri v2, offline"\nocrs,OCR,"MIT OR Apache-2.0"';
+            }),
+            makeBtn('Copy Output', false, copyOut)
+          );
+        } else if (currentTab === 'regex') {
+          actionsEl.append(
+            makeBtn('Test Regex', true, runRegex),
+            makeBtn('Generate UUID v4', false, () => {
+              const list = Array.from({ length: 5 }, () => crypto.randomUUID()).join('\n');
+              outputEl.value = list;
+              sendBridge('notify', 'toast', { level: 'success', message: 'Generated 5 UUID v4 locally' });
+            }),
+            makeBtn('Timestamp ↔ ISO', false, () => {
+              const raw = inputEl.value.trim();
+              if (!raw) {
+                const now = new Date();
+                outputEl.value = `Now (Unix s): ${Math.floor(now.getTime() / 1000)}\nNow (Unix ms): ${now.getTime()}\nISO 8601: ${now.toISOString()}`;
+                return;
+              }
+              if (/^\d+$/.test(raw)) {
+                const num = Number(raw);
+                const ms = raw.length <= 10 ? num * 1000 : num;
+                const d = new Date(ms);
+                outputEl.value = `Input: ${raw}\nISO 8601: ${d.toISOString()}\nLocal: ${d.toString()}`;
+              } else {
+                const d = new Date(raw);
+                if (isNaN(d.getTime())) { setErr('Unrecognized timestamp or ISO date.'); return; }
+                outputEl.value = `Unix (s): ${Math.floor(d.getTime() / 1000)}\nUnix (ms): ${d.getTime()}\nISO 8601: ${d.toISOString()}`;
+              }
+            }),
+            makeBtn('Copy Output', false, copyOut)
           );
         } else {
           actionsEl.append(makeBtn('Analyze Text', true, updateStats), makeBtn('Copy Report', false, copyOut));

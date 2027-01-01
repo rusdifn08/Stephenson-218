@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Blocks, CheckCircle2, Palette, Terminal } from 'lucide-react';
+import { Blocks, Box, CheckCircle2, Palette, Terminal } from 'lucide-react';
 import type { ThemeMode } from '@omniforge/design-tokens';
 import { IframeSandboxHost } from '../components/IframeSandboxHost';
 import { getModulePackStatus, type ModulePackStatus } from '../lib/tauri';
@@ -10,9 +10,9 @@ interface MicroAppsViewProps {
 }
 
 export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
-  const [activeTab, setActiveTab] = useState<'quick-tools' | 'creative-studio' | 'omni-tools'>(
-    'quick-tools',
-  );
+  const [activeTab, setActiveTab] = useState<
+    'quick-tools' | 'creative-studio' | 'viewer-3d' | 'omni-tools'
+  >('quick-tools');
   const [packStatus, setPackStatus] = useState<ModulePackStatus | null>(null);
 
   useEffect(() => {
@@ -44,7 +44,14 @@ export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
             className={`${activeTab === 'creative-studio' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
           >
             <Palette className="h-3.5 w-3.5" />
-            Creative Studio (Whiteboard & Mockup)
+            Creative Studio
+          </button>
+          <button
+            onClick={() => setActiveTab('viewer-3d')}
+            className={`${activeTab === 'viewer-3d' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
+          >
+            <Box className="h-3.5 w-3.5" />
+            3D Viewer (STL/OBJ)
           </button>
           <button
             onClick={() => setActiveTab('omni-tools')}
@@ -68,6 +75,14 @@ export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
           moduleId="creative-studio"
           src="/modules/creative-studio/index.html"
           title="OmniForge Creative Studio"
+          theme={theme}
+          onToast={onToast}
+        />
+      ) : activeTab === 'viewer-3d' ? (
+        <IframeSandboxHost
+          moduleId="viewer-3d"
+          src="/modules/viewer-3d/index.html"
+          title="OmniForge 3D STL/OBJ Viewer"
           theme={theme}
           onToast={onToast}
         />

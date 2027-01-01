@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OmniForge 3D Model Viewer (STL / OBJ)</title>
+    <style>
+      :root {
+        --of-bg: #0b0e14;
+        --of-surface: #121722;
+        --of-surface-elevated: #1a2130;
+        --of-border: #263044;
+        --of-fg: #e8edf5;
+        --of-muted: #8fa0b8;
+        --of-accent: #3b82f6;
+        --of-accent-fg: #ffffff;
+        --of-success: #10b981;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--of-bg);
+        color: var(--of-fg);
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        font-size: 12.5px;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        gap: 10px;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+        background: var(--of-surface);
+        border: 1px solid var(--of-border);
+        border-radius: 11px;
+        padding: 8px 10px;
+      }
+      .sep { width: 1px; height: 20px; background: var(--of-border); }
+      .btn, select {
+        padding: 6px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--of-border);
+        background: var(--of-surface-elevated);
+        color: var(--of-fg);
+        cursor: pointer;
+        font-size: 11.5px;
+        font-weight: 600;
+        font-family: inherit;
+      }
+      .btn:hover { border-color: var(--of-accent); }
+      .btn.active, .btn.primary {
+        background: var(--of-accent);
+        color: var(--of-accent-fg);
+        border-color: var(--of-accent);
+      }
+      .badge {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        background: var(--of-surface-elevated);
+        border: 1px solid var(--of-border);
+        color: var(--of-muted);
+      }
+      .stage {
+        flex: 1;
+        min-height: 360px;
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--of-border);
+        background: radial-gradient(circle at 50% 42%, #1e293b 0%, #0b0f19 72%);
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        touch-action: none;
+      }
+      canvas:active { cursor: grabbing; }
+      .hud {
+        position: absolute;
+        left: 12px;
+        bottom: 10px;
+        right: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        pointer-events: none;
+        font-size: 11px;
+        color: #cbd5e1;
+      }
+      .hud span {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      label.inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        color: var(--of-muted);
+        cursor: pointer;
+      }
+      input[type="color"] {
+        width: 24px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid var(--of-border);
+        border-radius: 5px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <div style="font-weight:700;font-size:13.5px;">Offline 3D Model Viewer (STL / OBJ)</div>
+      <span class="badge">Pillar 5 • Tier 2 Sandbox • Software Canvas Renderer • 0 Network</span>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" id="btn-upload">Upload .STL / .OBJ</button>
+      <input type="file" id="file-input" accept=".stl,.obj" class="hidden" />
+      <select id="sample-select" title="Sample Mesh">
+        <option value="torus">Sampel: Torus</option>
+        <option value="gear">Sampel: Gear Prism</option>
+        <option value="ico">Sampel: Icosphere</option>
+        <option value="cube">Sampel: Cube</option>
+      </select>
+      <div class="sep"></div>
+      <button class="btn mode-btn active" data-mode="solid">Solid</button>
+      <button class="btn mode-btn" data-mode="wireframe">Wireframe</button>
+      <button class="btn mode-btn" data-mode="xray">X-Ray</button>
+      <input type="color" id="mesh-color" value="#60a5fa" title="Warna Mesh" />
+      <div class="sep"></div>
+      <label class="inline"><input type="checkbox" id="auto-spin" checked /> Auto-Spin</label>
+      <label class="inline">Zoom <input type="range" id="zoom-slider" min="0.4" max="3.0" step="0.05" value="1.25" style="width:72px;" /></label>
+      <button class="btn" id="btn-reset">Reset View</button>
+      <button class="btn" id="btn-snap">Snapshot PNG</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="c3d"></canvas>
+      <div class="hud">
+        <span id="hud-file">File: Sample Torus</span>
+        <span id="hud-stats">0 triangles • BBox: 0 × 0 × 0</span>
+        <span>Drag: Orbit • Wheel: Zoom</span>
+      </div>
+    </div>
+
+    <script>
+      // ===== @omniforge/bridge v1 =====
+      function sendBridge(namespace, action, payload) {
+        const id = Date.now() + '-' + Math.random().toString(16).slice(2);
+        window.parent.postMessage({ v: 1, id, namespace, action, payload }, '*');
+      }
+      function applyTokens(tokens) {
+        if (!tokens) return;
+        const root = document.documentElement.style;
+        const map = {
+          bg: '--of-bg', surface: '--of-surface', surfaceElevated: '--of-surface-elevated',
+          border: '--of-border', fg: '--of-fg', muted: '--of-muted',
+          accent: '--of-accent', accentFg: '--of-accent-fg', success: '--of-success',
+        };
+        for (const [k, cssVar] of Object.entries(map)) {
+          if (tokens[k]) root.setProperty(cssVar, tokens[k]);
+        }
+      }
+      window.addEventListener('message', (e) => {
+        const m = e.data;
+        if (!m || m.v !== 1) return;
+        if (m.topic === 'theme:changed') applyTokens(m.payload?.tokens);
+        else if (m.ok && m.data?.tokens) applyTokens(m.data.tokens);
+      });
+      function toast(level, message) { sendBridge('notify', 'toast', { level, message }); }
+      sendBridge('theme', 'getTokens');
+
+      // ===== 3D Math & Mesh Helpers =====
+      const MAX_RENDER_TRIS = 60000;
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('c3d');
+      const ctx = canvas.getContext('2d');
+      const hudFile = document.getElementById('hud-file');
+      const hudStats = document.getElementById('hud-stats');
+      const zoomSlider = document.getElementById('zoom-slider');
+      const meshColorInput = document.getElementById('mesh-color');
+      const autoSpinCheck = document.getElementById('auto-spin');
+
+      let rawTris = []; // Array of [x0,y0,z0, x1,y1,z1, x2,y2,z2]
+      let rawTriCount = 0;
+      let bbox = { x: 0, y: 0, z: 0 };
+      let rotX = -0.45;
+      let rotY = 0.65;
+      let zoom = 1.25;
+      let renderMode = 'solid';
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      function hexToRgb(hex) {
+        const c = hex.replace('#', '');
+        return [
+          parseInt(c.slice(0, 2), 16) || 96,
+          parseInt(c.slice(2, 4), 16) || 165,
+          parseInt(c.slice(4, 6), 16) || 250,
+        ];
+      }
+
+      function normalizeTriangles(tris, label) {
+        rawTriCount = tris.length;
+        if (tris.length === 0) {
+          toast('error', 'Model tidak memiliki segitiga valid.');
+          return;
+        }
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        for (const t of tris) {
+          for (let i = 0; i < 9; i += 3) {
+            const x = t[i], y = t[i + 1], z = t[i + 2];
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+          }
+        }
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        const cz = (minZ + maxZ) / 2;
+        const sx = maxX - minX;
+        const sy = maxY - minY;
+        const sz = maxZ - minZ;
+        const maxSpan = Math.max(sx, sy, sz, 1e-6);
+        const inv = 2.0 / maxSpan;
+        bbox = { x: sx, y: sy, z: sz };
+
+        // Stride decimation if mesh exceeds interactive software budget
+        const step = tris.length > MAX_RENDER_TRIS ? Math.ceil(tris.length / MAX_RENDER_TRIS) : 1;
+        const out = [];
+        for (let i = 0; i < tris.length; i += step) {
+          const t = tris[i];
+          out.push([
+            (t[0] - cx) * inv, (t[1] - cy) * inv, (t[2] - cz) * inv,
+            (t[3] - cx) * inv, (t[4] - cy) * inv, (t[5] - cz) * inv,
+            (t[6] - cx) * inv, (t[7] - cy) * inv, (t[8] - cz) * inv,
+          ]);
+        }
+        rawTris = out;
+        hudFile.textContent = 'File: ' + label;
+        const decInfo = step > 1 ? ` (shown ${out.length.toLocaleString()})` : '';
+        hudStats.textContent = `${rawTriCount.toLocaleString()} tris${decInfo} • BBox: ${sx.toFixed(1)} × ${sy.toFixed(1)} × ${sz.toFixed(1)}`;
+      }
+
+      // ===== Procedural Samples =====
+      function makeCube() {
+        const v = [
+          [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+          [-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1],
+        ];
+        const f = [
+          [0,2,1],[0,3,2], [4,5,6],[4,6,7],
+          [0,1,5],[0,5,4], [2,3,7],[2,7,6],
+          [0,4,7],[0,7,3], [1,2,6],[1,6,5],
+        ];
+        return f.map(([a,b,c]) => [...v[a], ...v[b], ...v[c]]);
+      }
+
+      function makeTorus(R = 1.0, r = 0.36, segU = 28, segV = 16) {
+        const tris = [];
+        const pt = (u, v) => {
+          const cu = Math.cos(u), su = Math.sin(u);
+          const cv = Math.cos(v), sv = Math.sin(v);
+          return [(R + r * cv) * cu, r * sv, (R + r * cv) * su];
+        };
+        for (let i = 0; i < segU; i++) {
+          const u0 = (i / segU) * Math.PI * 2;
+          const u1 = ((i + 1) / segU) * Math.PI * 2;
+          for (let j = 0; j < segV; j++) {
+            const v0 = (j / segV) * Math.PI * 2;
+            const v1 = ((j + 1) / segV) * Math.PI * 2;
+            const a = pt(u0, v0), b = pt(u1, v0), c = pt(u1, v1), d = pt(u0, v1);
+            tris.push([...a, ...b, ...c], [...a, ...c, ...d]);
+          }
+        }
+        return tris;
+      }
+
+      function makeGear(teeth = 12, rInner = 0.4, rBase = 0.85, rOuter = 1.08, h = 0.36) {
+        const tris = [];
+        const steps = teeth * 4;
+        const ring = (r, y) => Array.from({ length: steps }, (_, i) => {
+          const ang = (i / steps) * Math.PI * 2;
+          const rad = r === null ? ((i % 4 < 2) ? rOuter : rBase) : r;
+          return [Math.cos(ang) * rad, y, Math.sin(ang) * rad];
+        });
+        const topOut = ring(null, h / 2);
+        const botOut = ring(null, -h / 2);
+        const topIn = ring(rInner, h / 2);
+        const botIn = ring(rInner, -h / 2);
+        for (let i = 0; i < steps; i++) {
+          const j = (i + 1) % steps;
+          tris.push([...topOut[i], ...topOut[j], ...botOut[j]], [...topOut[i], ...botOut[j], ...botOut[i]]);
+          tris.push([...botIn[i], ...botIn[j], ...topIn[j]], [...botIn[i], ...topIn[j], ...topIn[i]]);
+          tris.push([...topIn[i], ...topIn[j], ...topOut[j]], [...topIn[i], ...topOut[j], ...topOut[i]]);
+          tris.push([...botOut[i], ...botOut[j], ...botIn[j]], [...botOut[i], ...botIn[j], ...botIn[i]]);
+        }
+        return tris;
+      }
+
+      function makeIcosphere(subdiv = 1) {
+        const t = (1 + Math.sqrt(5)) / 2;
+        const norm = (p) => {
+          const l = Math.hypot(p[0], p[1], p[2]) || 1;
+          return [p[0] / l, p[1] / l, p[2] / l];
+        };
+        const verts = [
+          [-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],
+          [0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],
+          [t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1],
+        ].map(norm);
+        let faces = [
+          [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+          [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+          [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+          [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1],
+        ].map(([a,b,c]) => [verts[a], verts[b], verts[c]]);
+        for (let s = 0; s < subdiv; s++) {
+          const next = [];
+          for (const [a,b,c] of faces) {
+            const ab = norm([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]);
+            const bc = norm([(b[0]+c[0])/2,(b[1]+c[1])/2,(b[2]+c[2])/2]);
+            const ca = norm([(c[0]+a[0])/2,(c[1]+a[1])/2,(c[2]+a[2])/2]);
+            next.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);
+          }
+          faces = next;
+        }
+        return faces.map(([a,b,c]) => [...a, ...b, ...c]);
+      }
+
+      // ===== Parsers: Binary STL, ASCII STL, OBJ =====
+      function parseStl(buf) {
+        if (buf.byteLength >= 84) {
+          const dv = new DataView(buf);
+          const count = dv.getUint32(80, true);
+          if (84 + count * 50 === buf.byteLength) {
+            const tris = [];
+            let off = 84;
+            for (let i = 0; i < count; i++) {
+              off += 12; // skip normal
+              tris.push([
+                dv.getFloat32(off, true), dv.getFloat32(off + 4, true), dv.getFloat32(off + 8, true),
+                dv.getFloat32(off + 12, true), dv.getFloat32(off + 16, true), dv.getFloat32(off + 20, true),
+                dv.getFloat32(off + 24, true), dv.getFloat32(off + 28, true), dv.getFloat32(off + 32, true),
+              ]);
+              off += 38;
+            }
+            return tris;
+          }
+        }
+        // Fallback: ASCII STL
+        const text = new TextDecoder().decode(buf);
+        const re = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/g;
+        const pts = [];
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          pts.push([parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3])]);
+        }
+        const tris = [];
+        for (let i = 0; i + 2 < pts.length; i += 3) {
+          tris.push([...pts[i], ...pts[i + 1], ...pts[i + 2]]);
+        }
+        return tris;
+      }
+
+      function parseObj(text) {
+        const verts = [];
+        const tris = [];
+        for (const raw of text.split(/\r?\n/)) {
+          const line = raw.trim();
+          if (line.startsWith('v ')) {
+            const parts = line.split(/\s+/);
+            if (parts.length >= 4) {
+              verts.push([parseFloat(parts[1]), parseFloat(parts[2]), parseFloat(parts[3])]);
+            }
+          } else if (line.startsWith('f ')) {
+            const tokens = line.split(/\s+/).slice(1);
+            const idxs = tokens.map((tok) => {
+              const idx = parseInt(tok.split('/')[0], 10);
+              return idx < 0 ? verts.length + idx : idx - 1;
+            }).filter((i) => i >= 0 && i < verts.length);
+            for (let i = 1; i + 1 < idxs.length; i++) {
+              tris.push([...verts[idxs[0]], ...verts[idxs[i]], ...verts[idxs[i + 1]]]);
+            }
+          }
+        }
+        return tris;
+      }
+
+      // ===== Render Loop =====
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = Math.max(260, Math.floor(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      function render() {
+        resizeCanvas();
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.width / dpr;
+        const h = canvas.height / dpr;
+
+        if (autoSpinCheck.checked && !dragging) rotY += 0.008;
+
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2;
+        const cy = h / 2;
+        const scale = Math.min(w, h) * 0.34 * zoom;
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const camZ = 4.2;
+
+        const xf = (x, y, z) => {
+          const x1 = x * cosY + z * sinY;
+          const z1 = -x * sinY + z * cosY;
+          const y2 = y * cosX - z1 * sinX;
+          const z2 = y * sinX + z1 * cosX;
+          const p = camZ / Math.max(0.4, camZ - z2);
+          return [cx + x1 * scale * p, cy - y2 * scale * p, z2, x1, y2, z2];
+        };
+
+        const projected = [];
+        for (let i = 0; i < rawTris.length; i++) {
+          const t = rawTris[i];
+          const a = xf(t[0], t[1], t[2]);
+          const b = xf(t[3], t[4], t[5]);
+          const c = xf(t[6], t[7], t[8]);
+
+          const ux = b[3] - a[3], uy = b[4] - a[4], uz = b[5] - a[5];
+          const vx = c[3] - a[3], vy = c[4] - a[4], vz = c[5] - a[5];
+          const nx = uy * vz - uz * vy;
+          const ny = uz * vx - ux * vz;
+          const nz = ux * vy - uy * vx;
+
+          if (renderMode === 'solid' && nz < -0.0001) continue; // simple back-face cull
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          const light = Math.max(0.14, Math.min(1, Math.abs(nx * 0.38 + ny * 0.56 + nz * 0.74) / nl));
+          projected.push({
+            ax: a[0], ay: a[1], bx: b[0], by: b[1], cx: c[0], cy: c[1],
+            depth: (a[2] + b[2] + c[2]) / 3,
+            light,
+          });
+        }
+
+        projected.sort((p, q) => p.depth - q.depth);
+        const [r, g, b] = hexToRgb(meshColorInput.value);
+
+        for (const p of projected) {
+          ctx.beginPath();
+          ctx.moveTo(p.ax, p.ay);
+          ctx.lineTo(p.bx, p.by);
+          ctx.lineTo(p.cx, p.cy);
+          ctx.closePath();
+
+          if (renderMode === 'solid') {
+            const rr = Math.round(r * p.light);
+            const gg = Math.round(g * p.light);
+            const bb = Math.round(b * p.light);
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${Math.min(255, rr + 24)},${Math.min(255, gg + 24)},${Math.min(255, bb + 24)},0.22)`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          } else if (renderMode === 'xray') {
+            ctx.fillStyle = `rgba(${r},${g},${b},${(0.1 + p.light * 0.14).toFixed(3)})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${r},${g},${b},0.48)`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = `rgba(${r},${g},${b},0.85)`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      // ===== Events =====
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        rotY += (e.clientX - lastX) * 0.008;
+        rotX += (e.clientY - lastY) * 0.008;
+        rotX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotX));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      canvas.addEventListener('pointerup', () => { dragging = false; });
+      canvas.addEventListener('pointercancel', () => { dragging = false; });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoom = Math.max(0.4, Math.min(3.0, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+        zoomSlider.value = zoom.toFixed(2);
+      }, { passive: false });
+
+      zoomSlider.oninput = (e) => { zoom = Number(e.target.value); };
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll('.mode-btn').forEach((x) => x.classList.remove('active'));
+          btn.classList.add('active');
+          renderMode = btn.dataset.mode;
+        };
+      });
+
+      document.getElementById('sample-select').onchange = (e) => {
+        const val = e.target.value;
+        if (val === 'torus') normalizeTriangles(makeTorus(), 'Sample Torus');
+        else if (val === 'gear') normalizeTriangles(makeGear(), 'Sample Gear Prism');
+        else if (val === 'ico') normalizeTriangles(makeIcosphere(1), 'Sample Icosphere');
+        else normalizeTriangles(makeCube(), 'Sample Cube');
+      };
+
+      document.getElementById('btn-reset').onclick = () => {
+        rotX = -0.45; rotY = 0.65; zoom = 1.25; zoomSlider.value = '1.25';
+      };
+      document.getElementById('btn-snap').onclick = () => {
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'omniforge-3d-snapshot.png';
+          a.click();
+          toast('success', 'Snapshot 3D disimpan sebagai PNG.');
+        }, 'image/png');
+      };
+
+      document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
+      document.getElementById('file-input').onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const ext = file.name.split('.').pop()?.toLowerCase();
+          if (ext === 'stl') {
+            const tris = parseStl(await file.arrayBuffer());
+            normalizeTriangles(tris, file.name);
+            toast('success', `STL dimuat: ${tris.length.toLocaleString()} segitiga.`);
+          } else if (ext === 'obj') {
+            const tris = parseObj(await file.text());
+            normalizeTriangles(tris, file.name);
+            toast('success', `OBJ dimuat: ${tris.length.toLocaleString()} segitiga.`);
+          } else {
+            toast('error', 'Format tidak didukung. Pilih file .stl atau .obj.');
+          }
+        } catch (err) {
+          toast('error', 'Gagal membaca model 3D: ' + String(err));
+        }
+        e.target.value = '';
+      };
+
+      normalizeTriangles(makeTorus(), 'Sample Torus');
+      requestAnimationFrame(render);
+    </script>
+  </body>
+</html>

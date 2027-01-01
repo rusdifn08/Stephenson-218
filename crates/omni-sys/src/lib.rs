@@ -1,3 +1,9 @@
+pub mod disk_archive;
+pub use disk_archive::{
+    analyze_disk_usage, create_zip_archive, extract_zip_archive, inspect_zip_archive,
+    ArchiveEntryInfo, ArchiveSummary, DiskBucket, DiskUsageReport, LargeFileEntry,
+};
+
 use grep_regex::RegexMatcherBuilder;
 use grep_searcher::sinks::UTF8;
 use grep_searcher::{BinaryDetection, SearcherBuilder};

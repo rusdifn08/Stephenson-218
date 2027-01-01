@@ -47,7 +47,23 @@ function classifyFile(fileName: string): DroppedFileInfo {
       targetView: 'pdf-suite',
     };
   }
-  if (['blend', 'fcstd', 'dxf', 'dwg', 'obj', 'stl', 'docx', 'xlsx', 'pptx', 'kra', 'psd'].includes(ext)) {
+  if (['zip'].includes(ext)) {
+    return {
+      name: fileName,
+      ext: `.${ext}`,
+      recommendation: 'Inspeksi / Ekstrak Aman ZIP (omni-sys — Tier 1 Rust)',
+      targetView: 'system-tools',
+    };
+  }
+  if (['stl', 'obj'].includes(ext)) {
+    return {
+      name: fileName,
+      ext: `.${ext}`,
+      recommendation: 'Pratinjau 3D Viewer (STL/OBJ — Tier 2) atau Buka di Blender/FreeCAD',
+      targetView: 'micro-apps',
+    };
+  }
+  if (['blend', 'fcstd', 'dxf', 'dwg', 'docx', 'xlsx', 'pptx', 'kra', 'psd'].includes(ext)) {
     return {
       name: fileName,
       ext: `.${ext}`,

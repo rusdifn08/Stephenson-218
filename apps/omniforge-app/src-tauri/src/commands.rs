@@ -23,8 +23,10 @@ use omni_scanner::{
     OcrModelsStatus, OcrResult, ScanFilter, ScanPageResult,
 };
 use omni_sys::{
-    apply_bulk_rename, find_duplicates, preview_bulk_rename, search_files, search_text,
-    DuplicateScanReport, FileSearchHit, RenamePlanItem, RenameRule, TextSearchHit,
+    analyze_disk_usage, apply_bulk_rename, create_zip_archive, extract_zip_archive,
+    find_duplicates, inspect_zip_archive, preview_bulk_rename, search_files, search_text,
+    ArchiveEntryInfo, ArchiveSummary, DiskUsageReport, DuplicateScanReport, FileSearchHit,
+    RenamePlanItem, RenameRule, TextSearchHit,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -395,6 +397,54 @@ pub async fn sys_search_text(
 ) -> Result<Vec<TextSearchHit>, OmniError> {
     let dir = PathBuf::from(root_dir);
     tokio::task::spawn_blocking(move || search_text(&dir, &pattern, case_insensitive, max_matches))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn sys_analyze_disk_usage(
+    root_dir: String,
+    top_n: usize,
+) -> Result<DiskUsageReport, OmniError> {
+    let dir = PathBuf::from(root_dir);
+    tokio::task::spawn_blocking(move || analyze_disk_usage(&dir, top_n))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn sys_zip_inspect(zip_path: String) -> Result<Vec<ArchiveEntryInfo>, OmniError> {
+    let p = PathBuf::from(zip_path);
+    tokio::task::spawn_blocking(move || inspect_zip_archive(&p))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn sys_zip_create(
+    inputs: Vec<String>,
+    output_zip: String,
+) -> Result<ArchiveSummary, OmniError> {
+    let paths: Vec<PathBuf> = inputs.into_iter().map(PathBuf::from).collect();
+    let out = PathBuf::from(output_zip);
+    tokio::task::spawn_blocking(move || create_zip_archive(&paths, &out))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn sys_zip_extract(zip_path: String, dest_dir: String) -> Result<usize, OmniError> {
+    let z = PathBuf::from(zip_path);
+    let d = PathBuf::from(dest_dir);
+    tokio::task::spawn_blocking(move || extract_zip_archive(&z, &d))
         .await
         .map_err(|e| OmniError::Processing {
             message: format!("Worker join error: {e}"),

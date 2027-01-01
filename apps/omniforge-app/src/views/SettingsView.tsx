@@ -164,7 +164,7 @@ export function SettingsView({
             Runtime Info
           </div>
           <div>OS / Arch: <b>{caps ? `${caps.os} (${caps.arch})` : '...'}</b></div>
-          <div>Versi: <b>{caps?.version ?? '0.1.0'}</b></div>
+          <div>Versi: <b>{caps?.version ?? '0.3.0'}</b></div>
           <div>Lisensi Induk: <b>{caps?.license ?? 'MIT OR Apache-2.0'}</b></div>
           <div className="break-all">Packs Dir: <code>{caps?.packsDir ?? 'packs/'}</code></div>
         </div>

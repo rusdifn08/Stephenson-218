@@ -2677,7 +2677,7 @@ dependencies = [
 
 [[package]]
 name = "omni-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hex",
  "serde",
@@ -2690,7 +2690,7 @@ dependencies = [
 
 [[package]]
 name = "omni-crypto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2703,7 +2703,7 @@ dependencies = [
 
 [[package]]
 name = "omni-downloader"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "futures-util",
  "omni-core",
@@ -2715,7 +2715,7 @@ dependencies = [
 
 [[package]]
 name = "omni-image"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image",
  "omni-core",
@@ -2727,7 +2727,7 @@ dependencies = [
 
 [[package]]
 name = "omni-launcher"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "omni-core",
  "serde",
@@ -2737,7 +2737,7 @@ dependencies = [
 
 [[package]]
 name = "omni-localsend"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "omni-core",
  "serde",
@@ -2748,7 +2748,7 @@ dependencies = [
 
 [[package]]
 name = "omni-notes"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "omni-core",
  "pulldown-cmark",
@@ -2758,7 +2758,7 @@ dependencies = [
 
 [[package]]
 name = "omni-pdf"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "lopdf",
  "omni-core",
@@ -2767,7 +2767,7 @@ dependencies = [
 
 [[package]]
 name = "omni-scanner"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image",
  "imageproc",
@@ -2783,7 +2783,7 @@ dependencies = [
 
 [[package]]
 name = "omni-sidecar"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "omni-core",
  "serde",
@@ -2792,7 +2792,7 @@ dependencies = [
 
 [[package]]
 name = "omni-sys"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "grep-regex",
  "grep-searcher",
@@ -2802,11 +2802,12 @@ dependencies = [
  "serde",
  "uuid",
  "walkdir",
+ "zip",
 ]
 
 [[package]]
 name = "omniforge-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "omni-core",
  "omni-crypto",

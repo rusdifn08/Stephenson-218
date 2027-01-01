@@ -271,7 +271,7 @@ export async function getShellCapabilities(): Promise<ShellCapabilities> {
       os: 'browser-preview',
       arch: 'web',
       isMobile: window.innerWidth < 768,
-      version: '0.2.0',
+      version: '0.3.0',
       license: 'MIT OR Apache-2.0',
       packsDir: 'packs/',
       desktopLauncherSupported: window.innerWidth >= 768,
@@ -680,6 +680,64 @@ export async function downloadOcrModels(
   const channel = new Channel<OcrDownloadEvent>();
   channel.onmessage = onProgress;
   return invoke<OcrModelsStatus>('scanner_ocr_download_models', { onProgress: channel });
+}
+
+export interface DiskBucket {
+  label: string;
+  bytes: number;
+  fileCount: number;
+  percent: number;
+}
+
+export interface LargeFileEntry {
+  path: string;
+  name: string;
+  bytes: number;
+}
+
+export interface DiskUsageReport {
+  rootDir: string;
+  totalBytes: number;
+  totalFiles: number;
+  totalDirs: number;
+  emptyFiles: number;
+  topFolders: DiskBucket[];
+  topExtensions: DiskBucket[];
+  largestFiles: LargeFileEntry[];
+}
+
+export interface ArchiveEntryInfo {
+  name: string;
+  isDir: boolean;
+  uncompressedBytes: number;
+  compressedBytes: number;
+}
+
+export interface ArchiveSummary {
+  outputPath: string;
+  entryCount: number;
+  originalBytes: number;
+  archiveBytes: number;
+  savedPercent: number;
+}
+
+export async function analyzeDiskUsage(rootDir: string, topN = 15): Promise<DiskUsageReport> {
+  return invoke<DiskUsageReport>('sys_analyze_disk_usage', { rootDir, topN });
+}
+
+export async function inspectZipArchive(zipPath: string): Promise<ArchiveEntryInfo[]> {
+  return invoke<ArchiveEntryInfo[]>('sys_zip_inspect', { zipPath });
+}
+
+export async function createZipArchive(
+  inputs: string[],
+  outputZip: string,
+): Promise<ArchiveSummary> {
+  return invoke<ArchiveSummary>('sys_zip_create', { inputs, outputZip });
+}
+
+export async function extractZipArchive(zipPath: string, destDir: string): Promise<number> {
+  return invoke<number>('sys_zip_extract', { zipPath, destDir });
 }
 
 export async function extractOcrText(imagePath: string): Promise<OcrResult> {

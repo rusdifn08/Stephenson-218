@@ -195,6 +195,27 @@ export const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['whiteboard', 'canvas', 'mockup', 'screenshot', 'craft', 'excalidraw', 'draw'],
   },
   {
+    id: 'cmd-disk',
+    title: 'Disk Usage Analyzer (omni-sys — Tier 1 Rust)',
+    subtitle: 'Peta subfolder terbesar, ekstensi file, file kosong & file paling besar',
+    view: 'system-tools',
+    keywords: ['disk', 'usage', 'storage', 'space', 'folder', 'size', 'ukuran', 'besar'],
+  },
+  {
+    id: 'cmd-archive',
+    title: 'Archive Manager ZIP Aman (omni-sys — Tier 1 Rust)',
+    subtitle: 'Kompres ZIP DEFLATE, inspeksi isi & ekstrak aman anti Zip-Slip',
+    view: 'system-tools',
+    keywords: ['zip', 'archive', 'arsip', 'extract', 'ekstrak', 'compress', 'kompres'],
+  },
+  {
+    id: 'cmd-3d-viewer',
+    title: '3D Model Viewer STL/OBJ (Pillar 5 — Tier 2)',
+    subtitle: 'Orbit, Zoom, Solid/Wireframe/X-Ray, BBox stats & Snapshot PNG offline',
+    view: 'micro-apps',
+    keywords: ['3d', 'stl', 'obj', 'cad', 'mesh', 'viewer', 'model', 'blender'],
+  },
+  {
     id: 'cmd-settings',
     title: 'Pengaturan, Sidecar Manager & Lisensi',
     subtitle: 'Tema Terang/Gelap, Bahasa ID/EN, Sidecar Manager (Tier 3), & Opsi B',
