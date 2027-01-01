@@ -1,0 +1,87 @@
+name: OmniForge Release Build
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            os: windows-latest
+            bin_src: target/release/omniforge-app.exe
+            artifact: omniforge-windows-x64.exe
+          - platform: linux-x64
+            os: ubuntu-latest
+            bin_src: target/release/omniforge-app
+            artifact: omniforge-linux-x64
+          - platform: macos-arm64
+            os: macos-latest
+            bin_src: target/release/omniforge-app
+            artifact: omniforge-macos-arm64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux WebKit dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/audit-licenses.mjs
+      - run: pnpm --filter omniforge-app build
+      - run: cargo build --release -p omniforge-app --features custom-protocol
+      - run: node scripts/check-bundle-budget.mjs --file ${{ matrix.bin_src }}
+
+      - name: Package artifact and SHA-256 checksum
+        shell: bash
+        run: |
+          mkdir -p release-out
+          cp "${{ matrix.bin_src }}" "release-out/${{ matrix.artifact }}"
+          cd release-out
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "${{ matrix.artifact }}" > "${{ matrix.artifact }}.sha256"
+          else
+            shasum -a 256 "${{ matrix.artifact }}" > "${{ matrix.artifact }}.sha256"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: release-out/*
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: all-artifacts/*
+          generate_release_notes: true

@@ -2,19 +2,27 @@
 
 All-in-One Open-Source Super-App & Unified Portable Launcher lintas platform (**Windows, Linux, macOS, dan Android**) berbasis **Rust + Tauri v2**.
 
-**Lisensi Induk:** Dual-Licensed **`MIT OR Apache-2.0`** (Opsi B — hanya crate & modul permisif yang masuk ke inti).
+**Lisensi Induk:** Dual-Licensed **`MIT OR Apache-2.0`** (Opsi B — lihat [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
-## Arsitektur 5-Tier Hybrid Modular
-- **Tier 1 (Native Rust Core):** `omni-core`, `omni-image` (`oxipng`), `omni-pdf` (`lopdf`), `omni-launcher` (pola `storytold/craft-launcher`).
-- **Tier 2 (Cloned Web & WASM Micro-Apps):** Git Submodule `modules/omni-tools` (`iib0011/omni-tools`, MIT) + *Quick Tools Sandbox* bawaan melalui `@omniforge/bridge` (*double-hop `iframe` sandbox*) & protokol `omniforge-pack://`.
-- **Tier 3 (On-Demand Sidecar Manager — Desktop):** `manifests/sidecars.json` (`yt-dlp`, `ffmpeg-lgpl`, `pandoc`, `ocrs-models`).
-- **Tier 4 (Unified Portable App Launcher — Desktop):** `manifests/launcher-catalog.json` (`storytold/*`, `Blender`, `FreeCAD`, `LibreCAD`, `LibreOffice`, `ONLYOFFICE`, `Krita`, `OBS`).
-- **Tier 5 (Platform-Specific Capabilities):** Adaptasi UX Desktop (Sidebar 7 Pilar + Multi-Tab + `Ctrl+K`) & Android (Bottom Nav + Drawer + struktur plugin siap pakai).
+## Modul 5-Tier yang Sudah Aktif (Wave 1–4)
+- **Tier 1 (Native Rust Core):**
+  - `omni-core`: `OmniError`, `HandleRegistry`, verifikasi SHA-256, & `extract_zip_safe` (anti **Zip-Slip**).
+  - `omni-image`: Batch PNG lossless optimizer (`oxipng`) + **Universal Image Converter & Resizer** (`PNG`, `JPG`, `WebP`, `BMP`, `ICO`).
+  - `omni-pdf`: Inspect, Merge, Split, **Rotate (`90°/180°/270°`)**, & **Text Watermark** (`lopdf`).
+  - `omni-scanner`: Smart Document Scanner ala TapScanner (auto edge detection, *4-point perspective warp*, filter B&W/Magic Color/Grayscale/High Contrast, & ekspor PDF multi-halaman **0 watermark**).
+  - `omni-downloader`: IDM-style multi-stream HTTP `Range` engine (1–8 koneksi paralel + SHA-256 + atomic rename).
+  - `omni-localsend`: Transfer file Wi-Fi LAN dua arah Desktop ↔ Android + verifikasi SHA-256.
+  - `omni-notes`: Offline GFM Markdown Scratchpad (`pulldown-cmark`, sanitasi HTML aman, CRUD lokal, & ekspor HTML siap cetak).
+  - `omni-sys`: **Fast Search (`ripgrep`/`fd`)**, 2-stage Duplicate Finder (`czkawka`-style), & Bulk Renamer.
+- **Tier 2 (Sandboxed Web / WASM):** Quick Tools Sandbox (`@omniforge/bridge` v1 *double-hop iframe*) + Git Submodule `modules/omni-tools` (`iib0011/omni-tools`, MIT) via `omniforge-pack://`.
+- **Tier 3 (On-Demand Sidecar Manager — Desktop):** `omni-sidecar` (`yt-dlp`, `ffmpeg-lgpl`, `pandoc`, `ocrs-models`) dengan deteksi lokal/PATH, impor offline pack, & live log runner (`CREATE_NO_WINDOW`).
+- **Tier 4 (Unified Portable App Launcher — Desktop):** `omni-launcher` (pola `storytold/craft-launcher`, `installed.json`, *zero-trust checksum gate*, *Impor ZIP*, *Daftarkan Path*, & *Luncurkan* terisolasi).
+- **Tier 5 (Adaptive UX & Android-Ready):** Sidebar 7 Pilar + Multi-Tab Desktop + Bottom Nav & Drawer responsif Android.
 
 ## Perintah Pengembangan
 
 ```powershell
-# 1. Install dependensi frontend workspace (tanpa modules/* berat)
+# 1. Install dependensi frontend workspace
 pnpm install
 
 # 2. Audit lisensi Opsi B & cek trademark
@@ -23,28 +31,27 @@ pnpm run audit:licenses
 # 3. Jalankan unit test seluruh crate Rust
 pnpm run test:rust
 
-# 4. Build frontend & jalankan aplikasi Desktop Tauri v2
-pnpm run build
+# 4. Build biner release standalone offline + cek anggaran < 18 MB
+pnpm run build:exe
+pnpm run check:budget
+
+# 5. Mode dev Tauri Desktop (hot-reload)
 pnpm run tauri:dev
 
-# 5. Build biner release standalone offline (Windows, tanpa server localhost)
-pnpm run build:exe
-# atau: cargo build --release -p omniforge-app --features custom-protocol
-```
-
-## Membangun Submodule `iib0011/omni-tools` (Tier 2 Asset Pack)
-Submodule sengaja dipisah dari `pnpm-workspace.yaml` agar instalasi inti tetap cepat dan bebas konflik dependensi:
-
-```powershell
+# 6. Bangun submodule iib0011/omni-tools sebagai static pack
 pnpm run build:module:omni-tools
 ```
 
-Output akan disalin ke direktori lokal `packs/omni-tools/` (atau `%LOCALAPPDATA%\OmniForge\packs\omni-tools\`) untuk disajikan oleh protokol `omniforge-pack://`.
+## Rilis Lintas Platform (GitHub Actions)
+Push tag versi `v*` untuk memicu build otomatis Windows, Linux, dan macOS beserta `SHA256SUMS`:
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 ## Inisialisasi Android (Saat Android SDK, NDK, & JDK Terpasang)
-Pastikan `ANDROID_HOME`, `NDK_HOME`, dan `JAVA_HOME` sudah terkonfigurasi serta target Rust Android terpasang (`rustup target add aarch64-linux-android armv7-linux-androideabi`), lalu jalankan:
-
 ```powershell
+rustup target add aarch64-linux-android armv7-linux-androideabi
 pnpm run android:init
 pnpm run android:dev
 ```

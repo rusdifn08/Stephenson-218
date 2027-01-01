@@ -176,7 +176,7 @@ export function App() {
               <div className="truncate">
                 <div className="text-sm font-bold leading-none">{t.appName}</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  v0.1.0 • Wave 3
+                  v0.1.0 • Wave 4
                 </div>
               </div>
             </div>

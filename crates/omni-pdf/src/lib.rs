@@ -1,4 +1,5 @@
-use lopdf::{dictionary, Bookmark, Document, Object, ObjectId};
+use lopdf::content::{Content, Operation};
+use lopdf::{dictionary, Bookmark, Dictionary, Document, Object, ObjectId, Stream};
 use omni_core::OmniError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -223,6 +224,132 @@ pub fn split_pdf(
     inspect_pdf(output)
 }
 
+/// Rotates all pages of a PDF clockwise by 90, 180, or 270 degrees.
+pub fn rotate_pdf_pages(input: &Path, output: &Path, degrees: i64) -> Result<PdfInfo, OmniError> {
+    if !matches!(degrees, 90 | 180 | 270) {
+        return Err(OmniError::InvalidInput {
+            message: format!("Rotation degrees must be 90, 180, or 270 (got {degrees})"),
+        });
+    }
+    let mut doc = load_pdf(input)?;
+    let page_ids: Vec<ObjectId> = doc.get_pages().values().copied().collect();
+    for page_id in page_ids {
+        if let Ok(Object::Dictionary(ref mut dict)) = doc.get_object_mut(page_id) {
+            let existing = dict.get(b"Rotate").and_then(|o| o.as_i64()).unwrap_or(0);
+            dict.set("Rotate", (existing + degrees).rem_euclid(360));
+        }
+    }
+    if let Some(parent) = output.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    doc.save(output).map_err(|e| OmniError::Io {
+        message: format!("Failed to save rotated PDF '{}': {e}", output.display()),
+    })?;
+    inspect_pdf(output)
+}
+
+/// Adds a subtle Type1 Helvetica text watermark to every page of a PDF (zero extra font bloat).
+pub fn watermark_pdf(input: &Path, output: &Path, text: &str) -> Result<PdfInfo, OmniError> {
+    let clean_text: String = text
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii() && !c.is_control())
+        .collect();
+    if clean_text.is_empty() {
+        return Err(OmniError::InvalidInput {
+            message: "Watermark text must contain at least one visible ASCII character".into(),
+        });
+    }
+
+    let mut doc = load_pdf(input)?;
+    let font_id = doc.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type1",
+        "BaseFont" => "Helvetica",
+    });
+
+    let page_ids: Vec<ObjectId> = doc.get_pages().values().copied().collect();
+    for page_id in page_ids {
+        // Safely ensure Resources/Font contains /OFWmF1 even when Resources is an indirect ref
+        let res_ref_id = doc
+            .get_dictionary(page_id)
+            .ok()
+            .and_then(|d| d.get(b"Resources").ok())
+            .and_then(|o| o.as_reference().ok());
+
+        if let Some(rid) = res_ref_id {
+            let existing_fonts_ref = doc
+                .get_dictionary(rid)
+                .ok()
+                .and_then(|d| d.get(b"Font").ok())
+                .and_then(|o| o.as_reference().ok());
+            if let Some(fid) = existing_fonts_ref {
+                if let Ok(Object::Dictionary(ref mut fdict)) = doc.get_object_mut(fid) {
+                    fdict.set("OFWmF1", font_id);
+                }
+            } else if let Ok(Object::Dictionary(ref mut rdict)) = doc.get_object_mut(rid) {
+                let mut fdict = rdict
+                    .get(b"Font")
+                    .and_then(|o| o.as_dict().cloned())
+                    .unwrap_or_else(|_| Dictionary::new());
+                fdict.set("OFWmF1", font_id);
+                rdict.set("Font", Object::Dictionary(fdict));
+            }
+        } else if let Ok(Object::Dictionary(ref mut pdict)) = doc.get_object_mut(page_id) {
+            let mut rdict = pdict
+                .get(b"Resources")
+                .and_then(|o| o.as_dict().cloned())
+                .unwrap_or_else(|_| Dictionary::new());
+            let mut fdict = rdict
+                .get(b"Font")
+                .and_then(|o| o.as_dict().cloned())
+                .unwrap_or_else(|_| Dictionary::new());
+            fdict.set("OFWmF1", font_id);
+            rdict.set("Font", Object::Dictionary(fdict));
+            pdict.set("Resources", Object::Dictionary(rdict));
+        }
+
+        let content = Content {
+            operations: vec![
+                Operation::new("q", vec![]),
+                Operation::new("rg", vec![0.68.into(), 0.68.into(), 0.68.into()]),
+                Operation::new("BT", vec![]),
+                Operation::new("Tf", vec![Object::Name(b"OFWmF1".to_vec()), 24.into()]),
+                Operation::new("Td", vec![72.into(), 420.into()]),
+                Operation::new("Tj", vec![Object::string_literal(clean_text.as_bytes().to_vec())]),
+                Operation::new("ET", vec![]),
+                Operation::new("Q", vec![]),
+            ],
+        };
+        let bytes = content.encode().map_err(|e| OmniError::Processing {
+            message: format!("Watermark encode error: {e}"),
+        })?;
+        let wm_id = doc.add_object(Stream::new(dictionary! {}, bytes));
+
+        if let Ok(Object::Dictionary(ref mut pdict)) = doc.get_object_mut(page_id) {
+            let mut contents_arr = match pdict.get(b"Contents").ok().cloned() {
+                Some(Object::Array(a)) => a,
+                Some(obj) => vec![obj],
+                None => Vec::new(),
+            };
+            contents_arr.push(Object::Reference(wm_id));
+            pdict.set("Contents", Object::Array(contents_arr));
+        }
+    }
+
+    if let Some(parent) = output.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    doc.save(output).map_err(|e| OmniError::Io {
+        message: format!("Failed to save watermarked PDF '{}': {e}", output.display()),
+    })?;
+    inspect_pdf(output)
+}
+
 /// Helper used by tests to create a minimal valid 1-page PDF file.
 pub fn create_blank_single_page_pdf(output: &Path) -> Result<(), OmniError> {
     let mut doc = Document::with_version("1.5");
@@ -275,6 +402,18 @@ mod tests {
         assert_eq!(info_split.page_count, 1);
 
         assert!(split_pdf(&merged, 1, 5, &split).is_err());
+
+        let rotated = dir.join("rotated.pdf");
+        let info_rot = rotate_pdf_pages(&merged, &rotated, 90).unwrap();
+        assert_eq!(info_rot.page_count, 2);
+        let rot_doc = Document::load(&rotated).unwrap();
+        let first_id = *rot_doc.get_pages().values().next().unwrap();
+        assert_eq!(rot_doc.get_dictionary(first_id).unwrap().get(b"Rotate").unwrap().as_i64().unwrap(), 90);
+
+        let wm = dir.join("watermarked.pdf");
+        let info_wm = watermark_pdf(&merged, &wm, "OMNIFORGE TEST").unwrap();
+        assert_eq!(info_wm.page_count, 2);
+        assert!(info_wm.file_size_bytes > info_merged.file_size_bytes);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -129,10 +129,19 @@ export function SettingsView({
                       color: sc.installed ? 'var(--of-success)' : 'var(--of-warning)',
                     }}
                   >
-                    {sc.installed ? 'Terpasang' : 'Belum terpasang'}
+                    {sc.installed
+                      ? sc.fromSystemPath
+                        ? 'Terdeteksi di PATH'
+                        : 'Terpasang Lokal'
+                      : 'Belum terpasang'}
                   </span>
                 </div>
                 <div className="mt-1" style={{ color: 'var(--of-muted)' }}>{sc.description}</div>
+                {sc.detectedVersion && (
+                  <div className="mt-1 truncate font-mono text-[10px]" style={{ color: 'var(--of-success)' }}>
+                    {sc.detectedVersion}
+                  </div>
+                )}
                 <div className="mt-1 font-mono text-[10px]" style={{ color: 'var(--of-muted)' }}>
                   {sc.license} • {sc.kind}
                 </div>

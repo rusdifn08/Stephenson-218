@@ -112,6 +112,28 @@ export interface SidecarView {
   notes: string;
   installed: boolean;
   installDir: string | null;
+  executablePath: string | null;
+  fromSystemPath: boolean;
+  detectedVersion: string | null;
+}
+
+export type TargetImageFormat = 'png' | 'jpeg' | 'webp' | 'bmp' | 'ico';
+
+export interface ImageConvertOptions {
+  format: TargetImageFormat;
+  maxWidth: number | null;
+  maxHeight: number | null;
+  jpegQuality: number;
+}
+
+export interface ImageConvertResult {
+  inputPath: string;
+  outputPath: string;
+  width: number;
+  height: number;
+  originalBytes: number;
+  outputBytes: number;
+  format: TargetImageFormat;
 }
 
 export interface LauncherAppItem {
@@ -493,4 +515,62 @@ export async function installLauncherOfflineZip(
   zipPath: string,
 ): Promise<unknown> {
   return invoke('launcher_install_offline_zip', { appId, zipPath });
+}
+
+export async function convertImageBatch(
+  inputs: string[],
+  options: ImageConvertOptions,
+  outputDir: string | null = null,
+): Promise<ImageConvertResult[]> {
+  return invoke<ImageConvertResult[]>('image_convert_batch', {
+    inputs,
+    options,
+    outputDir,
+  });
+}
+
+export async function rotatePdfPages(
+  input: string,
+  output: string,
+  degrees: 90 | 180 | 270,
+): Promise<PdfInfo> {
+  return invoke<PdfInfo>('pdf_rotate', { input, output, degrees });
+}
+
+export async function watermarkPdf(
+  input: string,
+  output: string,
+  text: string,
+): Promise<PdfInfo> {
+  return invoke<PdfInfo>('pdf_watermark', { input, output, text });
+}
+
+export async function runYtDlpSidecar(
+  url: string,
+  outputDir: string,
+  audioOnly: boolean,
+  onLog: (line: string) => void,
+): Promise<string> {
+  const channel = new Channel<string>();
+  channel.onmessage = onLog;
+  return invoke<string>('sidecar_run_yt_dlp', {
+    url,
+    outputDir,
+    audioOnly,
+    onLog: channel,
+  });
+}
+
+export async function runFfmpegSidecar(
+  inputPath: string,
+  outputPath: string,
+  onLog: (line: string) => void,
+): Promise<string> {
+  const channel = new Channel<string>();
+  channel.onmessage = onLog;
+  return invoke<string>('sidecar_run_ffmpeg', {
+    inputPath,
+    outputPath,
+    onLog: channel,
+  });
 }

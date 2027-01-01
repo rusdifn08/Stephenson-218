@@ -2571,10 +2571,12 @@ dependencies = [
 name = "omni-image"
 version = "0.1.0"
 dependencies = [
+ "image",
  "omni-core",
  "oxipng",
  "rayon",
  "serde",
+ "uuid",
 ]
 
 [[package]]

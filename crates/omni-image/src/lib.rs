@@ -1,3 +1,6 @@
+use image::codecs::jpeg::JpegEncoder;
+use image::imageops::FilterType;
+use image::{DynamicImage, ImageFormat};
 use omni_core::OmniError;
 use oxipng::{optimize_from_memory, Options, StripChunks};
 use rayon::prelude::*;
@@ -118,6 +121,144 @@ where
         .collect()
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TargetImageFormat {
+    Png,
+    Jpeg,
+    Webp,
+    Bmp,
+    Ico,
+}
+
+impl TargetImageFormat {
+    pub fn extension(&self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpg",
+            Self::Webp => "webp",
+            Self::Bmp => "bmp",
+            Self::Ico => "ico",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageConvertOptions {
+    pub format: TargetImageFormat,
+    pub max_width: Option<u32>,
+    pub max_height: Option<u32>,
+    pub jpeg_quality: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageConvertResult {
+    pub input_path: String,
+    pub output_path: String,
+    pub width: u32,
+    pub height: u32,
+    pub original_bytes: u64,
+    pub output_bytes: u64,
+    pub format: TargetImageFormat,
+}
+
+pub fn convert_image_file(
+    input: &Path,
+    output: &Path,
+    opts: &ImageConvertOptions,
+) -> Result<ImageConvertResult, OmniError> {
+    let original_bytes = std::fs::metadata(input)
+        .map_err(|_| OmniError::NotFound {
+            item: input.display().to_string(),
+        })?
+        .len();
+    let mut img = image::open(input).map_err(|e| OmniError::Processing {
+        message: format!("Failed to decode image '{}': {e}", input.display()),
+    })?;
+
+    if opts.max_width.is_some() || opts.max_height.is_some() {
+        let mw = opts.max_width.unwrap_or(img.width()).max(1);
+        let mh = opts.max_height.unwrap_or(img.height()).max(1);
+        if img.width() > mw || img.height() > mh {
+            img = img.resize(mw, mh, FilterType::Lanczos3);
+        }
+    }
+
+    if opts.format == TargetImageFormat::Ico && (img.width() > 256 || img.height() > 256) {
+        img = img.resize(256, 256, FilterType::Lanczos3);
+    }
+
+    if let Some(parent) = output.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+
+    let width = img.width();
+    let height = img.height();
+
+    match opts.format {
+        TargetImageFormat::Jpeg => {
+            let mut out_bytes = Vec::new();
+            let quality = opts.jpeg_quality.clamp(1, 100);
+            let mut encoder = JpegEncoder::new_with_quality(&mut out_bytes, quality);
+            encoder
+                .encode_image(&DynamicImage::ImageRgb8(img.to_rgb8()))
+                .map_err(|e| OmniError::Processing {
+                    message: format!("JPEG encode error: {e}"),
+                })?;
+            std::fs::write(output, &out_bytes)?;
+        }
+        TargetImageFormat::Png => {
+            img.save_with_format(output, ImageFormat::Png)
+                .map_err(|e| OmniError::Processing {
+                    message: format!("PNG encode error: {e}"),
+                })?;
+        }
+        TargetImageFormat::Webp => {
+            img.save_with_format(output, ImageFormat::WebP)
+                .map_err(|e| OmniError::Processing {
+                    message: format!("WebP encode error: {e}"),
+                })?;
+        }
+        TargetImageFormat::Bmp => {
+            img.save_with_format(output, ImageFormat::Bmp)
+                .map_err(|e| OmniError::Processing {
+                    message: format!("BMP encode error: {e}"),
+                })?;
+        }
+        TargetImageFormat::Ico => {
+            img.save_with_format(output, ImageFormat::Ico)
+                .map_err(|e| OmniError::Processing {
+                    message: format!("ICO encode error: {e}"),
+                })?;
+        }
+    }
+
+    let output_bytes = std::fs::metadata(output)?.len();
+    Ok(ImageConvertResult {
+        input_path: input.display().to_string(),
+        output_path: output.display().to_string(),
+        width,
+        height,
+        original_bytes,
+        output_bytes,
+        format: opts.format,
+    })
+}
+
+pub fn convert_image_batch(
+    items: &[(PathBuf, PathBuf)],
+    opts: &ImageConvertOptions,
+) -> Vec<Result<ImageConvertResult, OmniError>> {
+    items
+        .par_iter()
+        .map(|(inp, out)| convert_image_file(inp, out, opts))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,5 +340,33 @@ mod tests {
     #[test]
     fn test_rejects_invalid_png() {
         assert!(compress_png_bytes(b"not a png", &PngCompressOptions::default()).is_err());
+    }
+
+    #[test]
+    fn test_convert_image_formats_and_resize() {
+        let dir = std::env::temp_dir().join(format!("omniforge-imgconv-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("src.png");
+        std::fs::write(&src, make_test_png_16x16()).unwrap();
+
+        for fmt in [TargetImageFormat::Jpeg, TargetImageFormat::Webp, TargetImageFormat::Ico] {
+            let out = dir.join(format!("out.{}", fmt.extension()));
+            let res = convert_image_file(
+                &src,
+                &out,
+                &ImageConvertOptions {
+                    format: fmt,
+                    max_width: Some(8),
+                    max_height: Some(8),
+                    jpeg_quality: 85,
+                },
+            )
+            .unwrap();
+            assert_eq!(res.width, 8);
+            assert_eq!(res.height, 8);
+            assert!(res.output_bytes > 0);
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

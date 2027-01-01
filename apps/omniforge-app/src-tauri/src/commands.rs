@@ -1,6 +1,9 @@
 use omni_core::{JobEvent, OmniError};
 use omni_downloader::{download_file, probe_url, DownloadProgress, DownloadResult, ProbeInfo};
-use omni_image::{compress_png_batch, PngCompressOptions, PngCompressResult};
+use omni_image::{
+    compress_png_batch, convert_image_batch, ImageConvertOptions, ImageConvertResult,
+    PngCompressOptions, PngCompressResult,
+};
 use omni_localsend::{
     detect_local_ip, discover_peers, send_file_to_peer, start_receiver, LocalSendReceiver,
     PeerInfo, ReceiverStatus, TransferResult,
@@ -9,7 +12,7 @@ use omni_notes::{
     delete_note, export_note_to_html, get_notes_root_dir, list_notes, read_note,
     render_markdown_to_html, save_note, MarkdownRenderResult, NoteSummary,
 };
-use omni_pdf::{inspect_pdf, merge_pdfs, split_pdf, PdfInfo};
+use omni_pdf::{inspect_pdf, merge_pdfs, rotate_pdf_pages, split_pdf, watermark_pdf, PdfInfo};
 use omni_scanner::{
     detect_document_bounds, export_scans_to_pdf, process_scan_page, CornerPoints, ScanFilter,
     ScanPageResult,
@@ -194,6 +197,70 @@ pub async fn image_compress_png(
 
     let _ = on_event.send(JobEvent::Completed { job_id, total });
     Ok(ok_results)
+}
+
+#[tauri::command]
+pub async fn image_convert_batch(
+    inputs: Vec<String>,
+    options: ImageConvertOptions,
+    output_dir: Option<String>,
+) -> Result<Vec<ImageConvertResult>, OmniError> {
+    if inputs.is_empty() {
+        return Err(OmniError::InvalidInput {
+            message: "Please select at least one image file".into(),
+        });
+    }
+    let ext = options.format.extension().to_string();
+    let items: Vec<(PathBuf, PathBuf)> = inputs
+        .into_iter()
+        .map(|p| {
+            let input = PathBuf::from(p);
+            let stem = input
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("converted");
+            let dir = output_dir
+                .as_ref()
+                .map(PathBuf::from)
+                .unwrap_or_else(|| input.parent().map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")));
+            let output = dir.join(format!("{stem}.converted.{ext}"));
+            (input, output)
+        })
+        .collect();
+
+    let raw = tokio::task::spawn_blocking(move || convert_image_batch(&items, &options))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?;
+
+    let mut out = Vec::with_capacity(raw.len());
+    for r in raw {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn pdf_rotate(input: String, output: String, degrees: i64) -> Result<PdfInfo, OmniError> {
+    let inp = PathBuf::from(input);
+    let out = PathBuf::from(output);
+    tokio::task::spawn_blocking(move || rotate_pdf_pages(&inp, &out, degrees))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn pdf_watermark(input: String, output: String, text: String) -> Result<PdfInfo, OmniError> {
+    let inp = PathBuf::from(input);
+    let out = PathBuf::from(output);
+    tokio::task::spawn_blocking(move || watermark_pdf(&inp, &out, &text))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
 }
 
 #[tauri::command]
@@ -496,6 +563,78 @@ pub fn sidecar_install_offline(id: String, source_path: String) -> Result<String
         let _ = (id, source_path);
         Err(OmniError::UnsupportedPlatform {
             feature: "sidecar_install_offline".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub async fn sidecar_run_yt_dlp(
+    url: String,
+    output_dir: String,
+    audio_only: bool,
+    on_log: Channel<String>,
+) -> Result<String, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_sidecar::get_sidecars_root_dir();
+        let (exe, _) = omni_sidecar::find_sidecar_executable(&root, "yt-dlp").ok_or_else(|| {
+            OmniError::NotFound {
+                item: "yt-dlp sidecar not found (import offline pack in Settings or install yt-dlp in PATH)".into(),
+            }
+        })?;
+        let out_dir = PathBuf::from(output_dir);
+        let chan = on_log.clone();
+        return tokio::task::spawn_blocking(move || {
+            omni_sidecar::run_yt_dlp(&exe, &url, &out_dir, audio_only, |line| {
+                let _ = chan.send(line.to_string());
+            })
+        })
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?;
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (url, output_dir, audio_only, on_log);
+        Err(OmniError::UnsupportedPlatform {
+            feature: "sidecar_run_yt_dlp".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub async fn sidecar_run_ffmpeg(
+    input_path: String,
+    output_path: String,
+    on_log: Channel<String>,
+) -> Result<String, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_sidecar::get_sidecars_root_dir();
+        let (exe, _) = omni_sidecar::find_sidecar_executable(&root, "ffmpeg-lgpl").ok_or_else(|| {
+            OmniError::NotFound {
+                item: "FFmpeg sidecar not found (import offline pack in Settings or install ffmpeg in PATH)".into(),
+            }
+        })?;
+        let inp = PathBuf::from(input_path);
+        let out = PathBuf::from(output_path);
+        let chan = on_log.clone();
+        return tokio::task::spawn_blocking(move || {
+            omni_sidecar::run_ffmpeg_convert(&exe, &inp, &out, |line| {
+                let _ = chan.send(line.to_string());
+            })
+        })
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?;
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (input_path, output_path, on_log);
+        Err(OmniError::UnsupportedPlatform {
+            feature: "sidecar_run_ffmpeg".into(),
         })
     }
 }
