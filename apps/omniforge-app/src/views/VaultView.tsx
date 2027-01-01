@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { Lock, Unlock, ShieldCheck, KeyRound, QrCode, Copy, FileDown } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import {
   decryptVaultFile,
   encryptVaultFile,
@@ -127,30 +128,25 @@ export function VaultView({ onToast }: VaultViewProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="of-card flex flex-wrap items-center justify-between gap-3 p-6">
-        <div>
-          <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-            TIER 1 • NATIVE RUST (`crates/omni-crypto` • AES-256-GCM + Argon2id + QR SVG)
+    <div className="space-y-4">
+      <PageHeader
+        icon="vault"
+        title="Vault, Hash & QR"
+        subtitle="Enkripsi file AES-256-GCM + Argon2id (.omfg), verifikasi SHA-256, generator password & QR SVG."
+        right={
+          <div className="of-segmented">
+            <button onClick={() => setTab('vault')} className={`of-seg-btn ${tab === 'vault' ? 'of-seg-btn-active' : ''}`}>
+              File Vault
+            </button>
+            <button onClick={() => setTab('hash-pwd')} className={`of-seg-btn ${tab === 'hash-pwd' ? 'of-seg-btn-active' : ''}`}>
+              SHA-256 & Password
+            </button>
+            <button onClick={() => setTab('qr')} className={`of-seg-btn ${tab === 'qr' ? 'of-seg-btn-active' : ''}`}>
+              QR Code SVG
+            </button>
           </div>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <ShieldCheck className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-            Vault, Hash & QR Offline
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setTab('vault')} className={`${tab === 'vault' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}>
-            File Vault
-          </button>
-          <button onClick={() => setTab('hash-pwd')} className={`${tab === 'hash-pwd' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}>
-            SHA-256 & Password
-          </button>
-          <button onClick={() => setTab('qr')} className={`${tab === 'qr' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}>
-            QR Code SVG
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {tab === 'vault' && (
         <div className="of-card space-y-4 p-6">

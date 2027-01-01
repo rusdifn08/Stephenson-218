@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { ImageDown, FolderOpen, Play, ArrowRightLeft } from 'lucide-react';
+import { FolderOpen, Play, ArrowRightLeft } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import {
   compressPngBatch,
   convertImageBatch,
@@ -123,33 +124,22 @@ export function ImageLabView({ onToast }: ImageLabViewProps) {
   const totalSaved = totalOrig - totalOpt;
 
   return (
-    <div className="space-y-5">
-      <div className="of-card flex flex-wrap items-center justify-between gap-3 p-6">
-        <div>
-          <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-            TIER 1 • NATIVE RUST (`crates/omni-image` + `oxipng` + `image`)
+    <div className="space-y-4">
+      <PageHeader
+        icon="image-lab"
+        title="Image Lab"
+        subtitle="Optimasi PNG lossless paralel (oxipng) & konverter massal WebP, JPG, PNG, BMP, ICO."
+        right={
+          <div className="of-segmented">
+            <button onClick={() => setTab('oxipng')} className={`of-seg-btn ${tab === 'oxipng' ? 'of-seg-btn-active' : ''}`}>
+              PNG Optimizer
+            </button>
+            <button onClick={() => setTab('convert')} className={`of-seg-btn ${tab === 'convert' ? 'of-seg-btn-active' : ''}`}>
+              Universal Converter
+            </button>
           </div>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <ImageDown className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-            Image Lab — Optimizer & Converter
-          </h2>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => setTab('oxipng')}
-            className={`${tab === 'oxipng' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            PNG Optimizer
-          </button>
-          <button
-            onClick={() => setTab('convert')}
-            className={`${tab === 'convert' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Universal Converter
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {tab === 'oxipng' ? (
         <>

@@ -191,9 +191,9 @@ export function SmartClipboardBar({ onNavigate, onToast }: SmartClipboardBarProp
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4" style={{ color: 'var(--of-accent)' }} />
           <div>
-            <div className="text-sm font-bold">Smart Clipboard Detector (FR-02 • Lokal & Opt-in)</div>
+            <div className="text-[13px] font-semibold">Smart Clipboard Detector</div>
             <div className="text-[11px]" style={{ color: 'var(--of-muted)' }}>
-              Deteksi otomatis URL, JSON, JWT, warna HEX, dan SHA-256 100% di memori lokal (default NONAKTIF untuk privasi).
+              Deteksi URL, JSON, JWT, warna HEX & SHA-256 secara lokal (default nonaktif).
             </div>
           </div>
         </div>

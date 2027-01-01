@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, ArrowRight } from 'lucide-react';
+import { Search, CornerDownLeft } from 'lucide-react';
 import { COMMAND_ITEMS, type ViewId } from '../data/pillars';
+import { AppIcon } from './AppIcons';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -18,9 +19,13 @@ export function CommandPalette({
   noResultsLabel,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    if (!open) setQuery('');
+    if (!open) {
+      setQuery('');
+      setActiveIndex(0);
+    }
   }, [open]);
 
   const filtered = useMemo(() => {
@@ -34,15 +39,27 @@ export function CommandPalette({
     );
   }, [query]);
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
   if (!open) return null;
+
+  const commitSelection = (idx: number) => {
+    const item = filtered[idx];
+    if (!item) return;
+    onNavigate(item.view);
+    onClose();
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-20 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 p-4 pt-[12vh] backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="of-card w-full max-w-xl overflow-hidden shadow-2xl"
+        className="of-card w-full max-w-xl overflow-hidden"
+        style={{ boxShadow: '0 24px 64px rgba(0,0,0,0.58)', borderColor: 'var(--of-border-strong)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -55,49 +72,70 @@ export function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-              if (e.key === 'Enter' && filtered[0]) {
-                onNavigate(filtered[0].view);
+              if (e.key === 'Escape') {
                 onClose();
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveIndex((prev) => (filtered.length ? (prev + 1) % filtered.length : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveIndex((prev) => (filtered.length ? (prev - 1 + filtered.length) % filtered.length : 0));
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                commitSelection(activeIndex);
               }
             }}
             placeholder={placeholder}
             className="w-full bg-transparent text-sm outline-none"
             style={{ color: 'var(--of-fg)' }}
           />
-          <kbd
-            className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-            style={{ background: 'var(--of-surface-elevated)', color: 'var(--of-muted)' }}
-          >
-            ESC
-          </kbd>
+          <kbd className="of-kbd">ESC</kbd>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2">
+        <div className="max-h-88 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm" style={{ color: 'var(--of-muted)' }}>
+            <div className="px-4 py-10 text-center text-xs" style={{ color: 'var(--of-muted)' }}>
               {noResultsLabel}
             </div>
           ) : (
-            filtered.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onNavigate(item.view);
-                  onClose();
-                }}
-                className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-blue-500/10"
-              >
-                <div>
-                  <div className="text-sm font-semibold">{item.title}</div>
-                  <div className="text-xs" style={{ color: 'var(--of-muted)' }}>
-                    {item.subtitle}
+            filtered.map((item, idx) => {
+              const active = idx === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => commitSelection(idx)}
+                  className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors"
+                  style={{
+                    background: active ? 'var(--of-surface-elevated)' : 'transparent',
+                    border: active ? '1px solid var(--of-border-strong)' : '1px solid transparent',
+                  }}
+                >
+                  <AppIcon id={item.iconId} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold">{item.title}</div>
+                    <div className="truncate text-[11px]" style={{ color: 'var(--of-muted)' }}>
+                      {item.subtitle}
+                    </div>
                   </div>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0" style={{ color: 'var(--of-muted)' }} />
-              </button>
-            ))
+                  {active && (
+                    <CornerDownLeft className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--of-muted)' }} />
+                  )}
+                </button>
+              );
+            })
           )}
+        </div>
+
+        <div
+          className="flex items-center justify-between border-t px-3.5 py-2 text-[10.5px]"
+          style={{ borderColor: 'var(--of-border)', color: 'var(--of-subtle)', background: 'var(--of-surface-elevated)' }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1"><kbd className="of-kbd">↑↓</kbd> Navigasi</span>
+            <span className="inline-flex items-center gap-1"><kbd className="of-kbd">↵</kbd> Buka</span>
+          </div>
+          <span>{filtered.length} hasil</span>
         </div>
       </div>
     </div>

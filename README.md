@@ -4,7 +4,7 @@ All-in-One Open-Source Super-App & Unified Portable Launcher lintas platform (**
 
 **Lisensi Induk:** Dual-Licensed **`MIT OR Apache-2.0`** (Opsi B — lihat [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
-## Modul 5-Tier yang Sudah Aktif (Wave 1–7)
+## Modul 5-Tier yang Sudah Aktif (Wave 1–8)
 - **Tier 1 (Native Rust Core):**
   - `omni-core`: `OmniError`, `HandleRegistry`, verifikasi SHA-256, & `extract_zip_safe` (anti **Zip-Slip**).
   - `omni-crypto`: **AES-256-GCM + Argon2id File Vault (`.omfg`)**, SHA-256 verifier, generator password (`OsRng`), & generator **QR Code SVG** offline.
@@ -18,7 +18,7 @@ All-in-One Open-Source Super-App & Unified Portable Launcher lintas platform (**
 - **Tier 2 (Sandboxed Web / WASM):** Quick Tools Sandbox (**JSON, Base64, SHA-256, Text Stats, CSV↔JSON/Table, Regex/UUID/Timestamp**), **Creative Studio (Whiteboard Canvas & Screenshot Mockup Studio)**, **3D Model Viewer (STL/OBJ offline)** (`@omniforge/bridge` v1 *double-hop iframe*), + Git Submodule `modules/omni-tools` (`iib0011/omni-tools`, MIT) via `omniforge-pack://`.
 - **Tier 3 (On-Demand Sidecar Manager — Desktop):** `omni-sidecar` (`yt-dlp`, `ffmpeg-lgpl`, `pandoc`, `ocrs-models`) dengan deteksi lokal/PATH, impor offline pack, & live log runner (`CREATE_NO_WINDOW`).
 - **Tier 4 (Unified Portable App Launcher — Desktop):** `omni-launcher` (pola `storytold/craft-launcher`, `installed.json`, *zero-trust checksum gate*, *Impor ZIP*, *Daftarkan Path*, & *Luncurkan* terisolasi).
-- **Tier 5 (Adaptive UX & Android-Ready):** Sidebar 7 Pilar + Multi-Tab Desktop + **Opt-in Smart Clipboard Bar (FR-02: URL/JSON/JWT/HEX/SHA-256)** + Bottom Nav & Drawer responsif Android.
+- **Tier 5 (Adaptive UX & Android-Ready):** Design tokens netral *obsidian/zinc*, pustaka **30+ ikon SVG aplikasi/brand kustom** (`AppIcons.tsx`), kartu aplikasi interaktif & *segmented controls*, Sidebar terkelompok + Multi-Tab Desktop, **Command Palette (`Ctrl+K`)** dengan navigasi keyboard & ikon aplikasi, **Opt-in Smart Clipboard Bar (FR-02: URL/JSON/JWT/HEX/SHA-256)**, + Bottom Nav & Drawer responsif Android.
 
 ## Perintah Pengembangan
 

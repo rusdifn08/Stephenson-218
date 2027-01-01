@@ -271,7 +271,7 @@ export async function getShellCapabilities(): Promise<ShellCapabilities> {
       os: 'browser-preview',
       arch: 'web',
       isMobile: window.innerWidth < 768,
-      version: '0.3.0',
+      version: '0.4.0',
       license: 'MIT OR Apache-2.0',
       packsDir: 'packs/',
       desktopLauncherSupported: window.innerWidth >= 768,

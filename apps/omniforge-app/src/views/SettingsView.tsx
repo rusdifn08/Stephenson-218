@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { ShieldCheck, Cpu, Smartphone, Sun, Moon, PackagePlus, Wrench } from 'lucide-react';
+import { ShieldCheck, Cpu, Smartphone, Sun, Moon, PackagePlus } from 'lucide-react';
+import { AppIcon } from '../components/AppIcons';
+import { PageHeader } from '../components/PageHeader';
 import type { ThemeMode } from '@omniforge/design-tokens';
 import type { Lang } from '../i18n/translations';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -58,48 +60,52 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="of-card space-y-4 p-6">
-        <h2 className="text-xl font-bold">{t.settings}</h2>
+    <div className="space-y-4">
+      <PageHeader
+        icon="settings"
+        title={t.settings}
+        subtitle="Tema tampilan, bahasa antarmuka, dan manajemen engine sidecar opsional."
+      />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--of-border)' }}>
+      <div className="of-card divide-y px-5" style={{ borderColor: 'var(--of-border)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div>
-            <div className="font-semibold">Tema Aplikasi (Design Tokens Sync)</div>
+            <div className="text-sm font-semibold">Tema Aplikasi</div>
             <div className="text-xs" style={{ color: 'var(--of-muted)' }}>
-              Otomatis disinkronkan ke seluruh micro-app Tier 2 di dalam iframe sandbox.
+              Tersinkronisasi otomatis ke seluruh micro-app di dalam workspace.
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="of-segmented">
             <button
               onClick={() => onThemeChange('light')}
-              className={`${theme === 'light' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
+              className={`of-seg-btn ${theme === 'light' ? 'of-seg-btn-active' : ''}`}
             >
               <Sun className="h-3.5 w-3.5" /> {t.themeLight}
             </button>
             <button
               onClick={() => onThemeChange('dark')}
-              className={`${theme === 'dark' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
+              className={`of-seg-btn ${theme === 'dark' ? 'of-seg-btn-active' : ''}`}
             >
               <Moon className="h-3.5 w-3.5" /> {t.themeDark}
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--of-border)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4" style={{ borderColor: 'var(--of-border)' }}>
           <div>
-            <div className="font-semibold">Bahasa / Language</div>
-            <div className="text-xs" style={{ color: 'var(--of-muted)' }}>i18n JSON built-in (ID / EN).</div>
+            <div className="text-sm font-semibold">Bahasa / Language</div>
+            <div className="text-xs" style={{ color: 'var(--of-muted)' }}>Bahasa antarmuka aplikasi (ID / EN).</div>
           </div>
-          <div className="flex gap-2">
+          <div className="of-segmented">
             <button
               onClick={() => onLangChange('id')}
-              className={`${lang === 'id' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
+              className={`of-seg-btn ${lang === 'id' ? 'of-seg-btn-active' : ''}`}
             >
               Indonesia
             </button>
             <button
               onClick={() => onLangChange('en')}
-              className={`${lang === 'en' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
+              className={`of-seg-btn ${lang === 'en' ? 'of-seg-btn-active' : ''}`}
             >
               English
             </button>
@@ -107,48 +113,48 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* Tier 3 Engine & Sidecar Manager */}
-      <div className="of-card space-y-3 p-6">
-        <div className="flex items-center gap-2 text-base font-bold">
-          <Wrench className="h-4 w-4" style={{ color: 'var(--of-accent)' }} />
-          Tier 3 Engine & Sidecar Manager (On-Demand)
+      {/* Sidecar Engine Manager */}
+      <div className="of-card space-y-3.5 p-5">
+        <div>
+          <h3 className="text-sm font-semibold">Engine & Sidecar Opsional (On-Demand)</h3>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--of-muted)' }}>
+            Biner CLI berat tidak dibundel di installer inti (0 MB awal) dan dijalankan sebagai proses terpisah.
+          </p>
         </div>
-        <p className="text-xs" style={{ color: 'var(--of-muted)' }}>
-          Seluruh biner CLI berat berukuran <code>0 MB</code> di installer awal dan diisolasi untuk kepatuhan Opsi B.
-        </p>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {sidecars.map((sc) => (
-            <div key={sc.id} className="of-elevated flex flex-col justify-between gap-2 rounded-xl p-4 text-xs">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <b className="text-sm">{sc.name}</b>
-                  <span
-                    className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                    style={{
-                      background: sc.installed ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.14)',
-                      color: sc.installed ? 'var(--of-success)' : 'var(--of-warning)',
-                    }}
-                  >
-                    {sc.installed
-                      ? sc.fromSystemPath
-                        ? 'Terdeteksi di PATH'
-                        : 'Terpasang Lokal'
-                      : 'Belum terpasang'}
-                  </span>
-                </div>
-                <div className="mt-1" style={{ color: 'var(--of-muted)' }}>{sc.description}</div>
-                {sc.detectedVersion && (
-                  <div className="mt-1 truncate font-mono text-[10px]" style={{ color: 'var(--of-success)' }}>
-                    {sc.detectedVersion}
+            <div key={sc.id} className="of-elevated flex flex-col justify-between gap-3 rounded-xl p-4 text-xs">
+              <div className="flex items-start gap-3">
+                <AppIcon id={sc.id} size="md" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <b className="truncate text-[13.5px]">{sc.name}</b>
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium"
+                      style={{ color: sc.installed ? 'var(--of-success)' : 'var(--of-subtle)' }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ background: sc.installed ? 'var(--of-success)' : 'var(--of-border-strong)' }}
+                      />
+                      {sc.installed ? (sc.fromSystemPath ? 'PATH' : 'Lokal') : 'Belum'}
+                    </span>
                   </div>
-                )}
-                <div className="mt-1 font-mono text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  {sc.license} • {sc.kind}
+                  <div className="mt-1 leading-relaxed" style={{ color: 'var(--of-muted)' }}>{sc.description}</div>
+                  {sc.detectedVersion && (
+                    <div className="mt-1 truncate font-mono text-[10px]" style={{ color: 'var(--of-success)' }}>
+                      {sc.detectedVersion}
+                    </div>
+                  )}
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <span className="of-chip font-mono text-[10px]">{sc.license}</span>
+                    <span className="of-chip font-mono text-[10px]">{sc.kind}</span>
+                  </div>
                 </div>
               </div>
               <button
                 onClick={() => handleImportSidecar(sc.id, sc.name)}
-                className="of-btn-secondary inline-flex w-fit items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                className="of-btn-secondary inline-flex w-fit items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
               >
                 <PackagePlus className="h-3.5 w-3.5" /> Impor Offline Pack
               </button>
@@ -164,7 +170,7 @@ export function SettingsView({
             Runtime Info
           </div>
           <div>OS / Arch: <b>{caps ? `${caps.os} (${caps.arch})` : '...'}</b></div>
-          <div>Versi: <b>{caps?.version ?? '0.3.0'}</b></div>
+          <div>Versi: <b>{caps?.version ?? '0.4.0'}</b></div>
           <div>Lisensi Induk: <b>{caps?.license ?? 'MIT OR Apache-2.0'}</b></div>
           <div className="break-all">Packs Dir: <code>{caps?.packsDir ?? 'packs/'}</code></div>
         </div>

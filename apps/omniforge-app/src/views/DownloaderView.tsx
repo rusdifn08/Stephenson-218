@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { Download, Search, Square, ShieldAlert, Play, Video, Film } from 'lucide-react';
+import { AppIcon } from '../components/AppIcons';
+import { PageHeader } from '../components/PageHeader';
 import {
   cancelDownload,
   formatBytes,
@@ -133,30 +135,25 @@ export function DownloaderView({ onToast }: DownloaderViewProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="of-card flex flex-wrap items-center justify-between gap-3 p-6">
-        <div>
-          <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-            TIER 1 (`reqwest`) & TIER 3 SIDECAR (`yt-dlp` / `FFmpeg`)
+    <div className="space-y-4">
+      <PageHeader
+        icon="downloader"
+        title="Downloader & Media Hub"
+        subtitle="Unduhan paralel HTTP Range 1–8 koneksi, verifikasi SHA-256, serta integrasi yt-dlp & FFmpeg."
+        right={
+          <div className="of-segmented">
+            <button onClick={() => setTab('idm')} className={`of-seg-btn ${tab === 'idm' ? 'of-seg-btn-active' : ''}`}>
+              <Download className="h-3.5 w-3.5" /> Multi-Stream
+            </button>
+            <button onClick={() => setTab('ytdlp')} className={`of-seg-btn ${tab === 'ytdlp' ? 'of-seg-btn-active' : ''}`}>
+              <Video className="h-3.5 w-3.5" /> yt-dlp
+            </button>
+            <button onClick={() => setTab('ffmpeg')} className={`of-seg-btn ${tab === 'ffmpeg' ? 'of-seg-btn-active' : ''}`}>
+              <Film className="h-3.5 w-3.5" /> FFmpeg
+            </button>
           </div>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <Download className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-            Downloader & Media Hub
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setTab('idm')} className={`${tab === 'idm' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}>
-            IDM Multi-Stream
-          </button>
-          <button onClick={() => setTab('ytdlp')} className={`${tab === 'ytdlp' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold`}>
-            <Video className="h-3.5 w-3.5" /> yt-dlp
-          </button>
-          <button onClick={() => setTab('ffmpeg')} className={`${tab === 'ffmpeg' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold`}>
-            <Film className="h-3.5 w-3.5" /> FFmpeg
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {tab === 'idm' && (
         <>
@@ -222,7 +219,10 @@ export function DownloaderView({ onToast }: DownloaderViewProps) {
       {tab === 'ytdlp' && (
         <div className="of-card space-y-4 p-6 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <b>Sidecar `yt-dlp` (Tier 3 Out-of-Process)</b>
+            <div className="flex items-center gap-2.5">
+              <AppIcon id="yt-dlp" size="sm" />
+              <b className="text-sm">yt-dlp Media Extractor</b>
+            </div>
             <span className="rounded-full px-2.5 py-0.5 font-semibold" style={{ background: ytSidecar?.installed ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.15)', color: ytSidecar?.installed ? 'var(--of-success)' : 'var(--of-warning)' }}>
               {ytSidecar?.installed ? (ytSidecar.fromSystemPath ? 'Terdeteksi di PATH' : 'Terpasang Lokal') : 'Belum Terpasang (Pengaturan → Sidecar)'}
             </span>
@@ -243,7 +243,10 @@ export function DownloaderView({ onToast }: DownloaderViewProps) {
       {tab === 'ffmpeg' && (
         <div className="of-card space-y-4 p-6 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <b>Sidecar `FFmpeg LGPL` (Tier 3 Out-of-Process)</b>
+            <div className="flex items-center gap-2.5">
+              <AppIcon id="ffmpeg-lgpl" size="sm" />
+              <b className="text-sm">FFmpeg Media Converter</b>
+            </div>
             <span className="rounded-full px-2.5 py-0.5 font-semibold" style={{ background: ffSidecar?.installed ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.15)', color: ffSidecar?.installed ? 'var(--of-success)' : 'var(--of-warning)' }}>
               {ffSidecar?.installed ? (ffSidecar.fromSystemPath ? 'Terdeteksi di PATH' : 'Terpasang Lokal') : 'Belum Terpasang (Pengaturan → Sidecar)'}
             </span>

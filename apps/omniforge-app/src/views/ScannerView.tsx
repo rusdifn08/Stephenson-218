@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import {
-  ScanLine,
   FolderOpen,
   Sparkles,
   FileDown,
@@ -13,6 +12,8 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
+import { AppIcon } from '../components/AppIcons';
+import { PageHeader } from '../components/PageHeader';
 import {
   detectScanBounds,
   downloadOcrModels,
@@ -190,21 +191,16 @@ export function ScannerView({ onToast, onOpenNotes }: ScannerViewProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="of-card p-6">
-        <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-          TIER 1 • NATIVE RUST (`crates/omni-scanner` + `imageproc` + `lopdf`)
-        </div>
-        <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-          <ScanLine className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-          Smart Document Scanner (Ala TapScanner Gratis)
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--of-muted)' }}>
-          Deteksi tepi kertas otomatis, koreksi perspektif 4-titik, filter dokumen tajam, dan ekspor PDF multi-halaman
-          <b> 0 watermark & tanpa batasan halaman</b>. *(Kamera langsung CameraX aktif pada build Android).*
-        </p>
+    <div className="space-y-4">
+      <PageHeader
+        icon="scanner"
+        title="Document Scanner & OCR"
+        badge="0 Watermark"
+        subtitle="Deteksi tepi kertas otomatis, koreksi perspektif 4-titik, filter dokumen & ekspor PDF multi-halaman."
+      />
 
-        <div className="mt-5 flex flex-wrap gap-2">
+      <div className="of-card p-5">
+        <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -245,20 +241,16 @@ export function ScannerView({ onToast, onOpenNotes }: ScannerViewProps) {
       </div>
 
       {/* Offline Rust OCR Panel (ocrs + rten) */}
-      <div className="of-card space-y-4 p-6">
+      <div className="of-card space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold" style={{ color: 'var(--of-accent)' }}>
-              OFFLINE AI OCR • `ocrs 0.14` + `rten 0.28` (0 MB di Installer Inti)
+          <div className="flex items-start gap-3">
+            <AppIcon id="ocr" size="md" />
+            <div>
+              <h3 className="text-sm font-semibold">OCR Offline (ocrs + rten)</h3>
+              <p className="mt-0.5 text-xs" style={{ color: 'var(--of-muted)' }}>
+                Model neural ONNX (~{ocrStatus?.totalExpectedMb ?? 11.6} MB) diunduh sekali saat dibutuhkan dan berjalan penuh di perangkat.
+              </p>
             </div>
-            <h3 className="mt-1 flex items-center gap-2 text-lg font-bold">
-              <FileText className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-              Ekstrak Teks Gambar (OCR Offline)
-            </h3>
-            <p className="mt-1 text-xs" style={{ color: 'var(--of-muted)' }}>
-              Model neural ONNX (`text-detection.onnx` + `text-recognition.onnx`, ~{ocrStatus?.totalExpectedMb ?? 11.6} MB)
-              diunduh sekali saat dibutuhkan dan dijalankan 100% lokal (aman untuk W^X Android & privasi penuh).
-            </p>
           </div>
 
           <span

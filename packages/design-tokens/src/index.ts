@@ -15,13 +15,13 @@ export interface ThemeTokens {
 }
 
 export const DARK_TOKENS: ThemeTokens = {
-  bg: '#0b0e14',
-  surface: '#121722',
-  surfaceElevated: '#1a2130',
-  border: '#263044',
-  fg: '#e8edf5',
-  muted: '#8fa0b8',
-  accent: '#3b82f6',
+  bg: '#09090b',
+  surface: '#111114',
+  surfaceElevated: '#18181c',
+  border: '#27272a',
+  fg: '#f4f4f5',
+  muted: '#a1a1aa',
+  accent: '#2563eb',
   accentFg: '#ffffff',
   success: '#10b981',
   warning: '#f59e0b',
@@ -29,12 +29,12 @@ export const DARK_TOKENS: ThemeTokens = {
 };
 
 export const LIGHT_TOKENS: ThemeTokens = {
-  bg: '#f4f6fa',
+  bg: '#f6f6f7',
   surface: '#ffffff',
-  surfaceElevated: '#eef2f8',
-  border: '#d5dceb',
-  fg: '#111827',
-  muted: '#5a6b82',
+  surfaceElevated: '#f1f1f4',
+  border: '#e4e4e7',
+  fg: '#09090b',
+  muted: '#52525b',
   accent: '#2563eb',
   accentFg: '#ffffff',
   success: '#059669',

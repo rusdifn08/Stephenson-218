@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { save } from '@tauri-apps/plugin-dialog';
-import { StickyNote, Plus, Save, Trash2, FileDown } from 'lucide-react';
+import { Plus, Save, Trash2, FileDown } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import {
   deleteMarkdownNote,
   exportMarkdownHtml,
@@ -125,38 +126,33 @@ export function NotesView({ onToast }: NotesViewProps) {
 
   return (
     <div className="space-y-4">
-      <div className="of-card flex flex-wrap items-center justify-between gap-3 p-5">
-        <div>
-          <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-            TIER 1 • NATIVE RUST (`crates/omni-notes` + `pulldown-cmark`)
+      <PageHeader
+        icon="notes"
+        title="Catatan Markdown"
+        subtitle="Editor GFM lokal dengan checklist, tabel, live preview aman & ekspor HTML siap cetak."
+        right={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <input
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="nama-slug"
+              className="of-elevated w-36 rounded-md px-2.5 py-1.5 font-mono text-xs outline-none"
+            />
+            <button onClick={handleNew} className="of-btn-secondary inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium">
+              <Plus className="h-3.5 w-3.5" /> Baru
+            </button>
+            <button onClick={handleSave} className="of-btn-primary inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold">
+              <Save className="h-3.5 w-3.5" /> Simpan
+            </button>
+            <button onClick={handleExportHtml} className="of-btn-secondary inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium">
+              <FileDown className="h-3.5 w-3.5" /> HTML
+            </button>
+            <button onClick={handleDelete} className="of-btn-secondary rounded-md p-1.5" title="Hapus">
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
           </div>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <StickyNote className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-            Catatan Markdown Offline
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            placeholder="nama-slug"
-            className="of-elevated w-40 rounded-lg px-2.5 py-1.5 font-mono text-xs"
-          />
-          <button onClick={handleNew} className="of-btn-secondary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold">
-            <Plus className="h-3.5 w-3.5" /> Baru
-          </button>
-          <button onClick={handleSave} className="of-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold">
-            <Save className="h-3.5 w-3.5" /> Simpan
-          </button>
-          <button onClick={handleExportHtml} className="of-btn-secondary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold">
-            <FileDown className="h-3.5 w-3.5" /> HTML
-          </button>
-          <button onClick={handleDelete} className="of-btn-secondary rounded-lg p-1.5" title="Hapus">
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Saved Notes Sidebar */}

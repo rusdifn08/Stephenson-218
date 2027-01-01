@@ -8,7 +8,7 @@ import {
   Blocks,
   StickyNote,
   Wifi,
-  CopyCheck,
+  SlidersHorizontal,
   ShieldCheck,
   Rocket,
   Settings,
@@ -21,9 +21,10 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { applyThemeToDocument, type ThemeMode } from '@omniforge/design-tokens';
-import { PILLARS, type ViewId } from './data/pillars';
+import { type ViewId } from './data/pillars';
 import { TRANSLATIONS, type Lang } from './i18n/translations';
 import { CommandPalette } from './components/CommandPalette';
+import { OmniForgeLogo } from './components/AppIcons';
 import { HomeDropzoneView } from './views/HomeDropzoneView';
 import { DownloaderView } from './views/DownloaderView';
 import { ScannerView } from './views/ScannerView';
@@ -52,26 +53,32 @@ const VIEW_META: Record<ViewId, { labelKey: keyof typeof TRANSLATIONS.id; icon: 
   'micro-apps': { labelKey: 'microApps', icon: Blocks },
   notes: { labelKey: 'notes', icon: StickyNote },
   localsend: { labelKey: 'localsend', icon: Wifi },
-  'system-tools': { labelKey: 'systemTools', icon: CopyCheck },
+  'system-tools': { labelKey: 'systemTools', icon: SlidersHorizontal },
   vault: { labelKey: 'vault', icon: ShieldCheck },
   'launcher-hub': { labelKey: 'launcherHub', icon: Rocket },
   settings: { labelKey: 'settings', icon: Settings },
 };
 
-const SIDEBAR_VIEWS: ViewId[] = [
-  'home',
-  'downloader',
-  'scanner',
-  'image-lab',
-  'pdf-suite',
-  'micro-apps',
-  'notes',
-  'localsend',
-  'system-tools',
-  'vault',
-  'launcher-hub',
-  'settings',
+const SIDEBAR_GROUPS: { labelId: string; labelEn: string; items: ViewId[] }[] = [
+  { labelId: 'Utama', labelEn: 'Overview', items: ['home'] },
+  {
+    labelId: 'Dokumen & Media',
+    labelEn: 'Docs & Media',
+    items: ['scanner', 'pdf-suite', 'image-lab', 'downloader', 'notes'],
+  },
+  {
+    labelId: 'Ruang Kerja & 3D',
+    labelEn: 'Workspace & 3D',
+    items: ['micro-apps', 'launcher-hub'],
+  },
+  {
+    labelId: 'Sistem & Keamanan',
+    labelEn: 'System & Security',
+    items: ['localsend', 'system-tools', 'vault', 'settings'],
+  },
 ];
+
+const ALL_SIDEBAR_VIEWS: ViewId[] = SIDEBAR_GROUPS.flatMap((g) => g.items);
 
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>('dark');
@@ -162,140 +169,185 @@ export function App() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden md:flex-row">
-      {/* Desktop Sidebar (7 Pillars) */}
+      {/* Desktop Sidebar */}
       <aside
-        className={`hidden shrink-0 flex-col border-r transition-all md:flex ${sidebarOpen ? 'w-64' : 'w-16'}`}
+        className={`hidden shrink-0 flex-col border-r transition-all duration-150 md:flex ${sidebarOpen ? 'w-60' : 'w-[60px]'}`}
         style={{ background: 'var(--of-surface)', borderColor: 'var(--of-border)' }}
       >
         <div
-          className="flex h-14 items-center justify-between border-b px-3"
+          className="flex h-13 shrink-0 items-center justify-between border-b px-3"
           style={{ borderColor: 'var(--of-border)' }}
         >
-          {sidebarOpen && (
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-black text-white"
-                style={{ background: 'var(--of-accent)' }}
-              >
-                OF
-              </div>
-              <div className="truncate">
-                <div className="text-sm font-bold leading-none">{t.appName}</div>
-                <div className="mt-0.5 text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  v0.3.0 • Wave 7
+          {sidebarOpen ? (
+            <button
+              onClick={() => openView('home')}
+              className="flex min-w-0 items-center gap-2.5 text-left"
+            >
+              <OmniForgeLogo size={28} />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-[13.5px] font-semibold tracking-tight leading-none">
+                    {t.appName}
+                  </span>
+                  <span className="of-chip font-mono text-[9.5px] px-1.5 py-0.5">v0.4.0</span>
+                </div>
+                <div className="mt-1 truncate text-[10px]" style={{ color: 'var(--of-subtle)' }}>
+                  Local Workspace Suite
                 </div>
               </div>
-            </div>
+            </button>
+          ) : (
+            <button onClick={() => openView('home')} className="mx-auto" title={t.appName}>
+              <OmniForgeLogo size={28} />
+            </button>
           )}
-          <button
-            onClick={() => setSidebarOpen((s) => !s)}
-            className="rounded-lg p-1.5 hover:bg-blue-500/10"
-            title="Toggle Sidebar"
-          >
-            {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-          </button>
+          {sidebarOpen && (
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="rounded-md p-1.5 transition-colors hover:bg-white/5"
+              style={{ color: 'var(--of-muted)' }}
+              title="Ciutkan Sidebar"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-2">
-          {sidebarOpen && (
-            <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--of-muted)' }}>
-              Workspace
-            </div>
+        <nav className="flex-1 overflow-y-auto px-2 py-2.5">
+          {!sidebarOpen && (
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="mb-2 flex w-full items-center justify-center rounded-md p-2 transition-colors hover:bg-white/5"
+              style={{ color: 'var(--of-muted)' }}
+              title="Perluas Sidebar"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
           )}
-          {SIDEBAR_VIEWS.map((viewId) => {
-            const Icon = VIEW_META[viewId].icon;
-            const active = activeView === viewId;
-            return (
-              <button
-                key={viewId}
-                onClick={() => openView(viewId)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors"
-                style={{
-                  background: active ? 'rgba(59,130,246,0.16)' : 'transparent',
-                  color: active ? 'var(--of-accent)' : 'var(--of-fg)',
-                }}
-                title={t[VIEW_META[viewId].labelKey]}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {sidebarOpen && <span className="truncate">{t[VIEW_META[viewId].labelKey]}</span>}
-              </button>
-            );
-          })}
 
-          {sidebarOpen && (
-            <>
-              <div className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--of-muted)' }}>
-                7 Pilar OmniForge
-              </div>
-              {PILLARS.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => openView(p.targetView)}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-blue-500/10"
+          {SIDEBAR_GROUPS.map((group, gIdx) => (
+            <div key={group.labelEn} className={gIdx > 0 ? 'mt-4' : ''}>
+              {sidebarOpen && (
+                <div
+                  className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--of-subtle)' }}
                 >
-                  <span className="truncate" style={{ color: 'var(--of-muted)' }}>
-                    {lang === 'id' ? p.labelId : p.labelEn}
-                  </span>
-                  <span className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: 'var(--of-surface-elevated)', color: p.status === 'ready' ? 'var(--of-success)' : 'var(--of-muted)' }}>
-                    {p.tierBadge}
-                  </span>
-                </button>
-              ))}
-            </>
-          )}
+                  {lang === 'id' ? group.labelId : group.labelEn}
+                </div>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((viewId) => {
+                  const Icon = VIEW_META[viewId].icon;
+                  const active = activeView === viewId;
+                  return (
+                    <button
+                      key={viewId}
+                      onClick={() => openView(viewId)}
+                      className={`group relative flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
+                        sidebarOpen ? 'gap-2.5' : 'justify-center'
+                      }`}
+                      style={{
+                        background: active ? 'var(--of-surface-elevated)' : 'transparent',
+                        color: active ? 'var(--of-fg)' : 'var(--of-muted)',
+                        fontWeight: active ? 600 : 500,
+                      }}
+                      title={t[VIEW_META[viewId].labelKey]}
+                    >
+                      {active && (
+                        <span
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full"
+                          style={{ background: 'var(--of-accent)' }}
+                        />
+                      )}
+                      <Icon
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: active ? 'var(--of-accent)' : 'var(--of-muted)' }}
+                      />
+                      {sidebarOpen && (
+                        <span className="truncate">{t[VIEW_META[viewId].labelKey]}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
+
+        {sidebarOpen && (
+          <div
+            className="shrink-0 border-t px-3 py-2.5 text-[10.5px]"
+            style={{ borderColor: 'var(--of-border)', color: 'var(--of-subtle)' }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--of-success)' }} />
+                0 Telemetri
+              </span>
+              <span className="font-mono">MIT / Apache</span>
+            </div>
+          </div>
+        )}
       </aside>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header
-          className="flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3"
+          className="flex h-13 shrink-0 items-center justify-between gap-3 border-b px-3.5"
           style={{ background: 'var(--of-surface)', borderColor: 'var(--of-border)' }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               onClick={() => setMobileDrawer(true)}
-              className="rounded-lg p-2 hover:bg-blue-500/10 md:hidden"
+              className="rounded-md p-2 hover:bg-white/5 md:hidden"
+              style={{ color: 'var(--of-muted)' }}
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4" />
             </button>
             <button
               onClick={() => setPaletteOpen(true)}
-              className="of-elevated flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs"
+              className="of-elevated flex w-full max-w-sm items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-xs transition-colors hover:border-[var(--of-border-strong)]"
               style={{ color: 'var(--of-muted)' }}
             >
-              <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.searchPlaceholder}</span>
-              <span className="sm:hidden">Ctrl+K</span>
+              <span className="flex min-w-0 items-center gap-2 truncate">
+                <Search className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t.searchPlaceholder}</span>
+              </span>
+              <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                <kbd className="of-kbd">Ctrl</kbd>
+                <kbd className="of-kbd">K</kbd>
+              </span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span
-              className="hidden rounded-full px-2.5 py-1 text-[10px] font-semibold lg:inline-block"
-              style={{ background: 'rgba(16,185,129,0.14)', color: 'var(--of-success)' }}
+              className="of-chip hidden items-center gap-1.5 py-1 px-2.5 text-[11px] font-medium lg:inline-flex"
+              style={{ color: 'var(--of-fg)' }}
             >
-              {t.licenseBadge}
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--of-success)' }} />
+              {lang === 'id' ? '100% Lokal' : '100% Local'}
             </span>
             <button
               onClick={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
-              className="of-btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase"
+              className="of-btn-secondary rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase"
+              title="Ganti Bahasa"
             >
               {lang}
             </button>
             <button
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              className="of-btn-secondary rounded-lg p-1.5"
-              title="Toggle Theme"
+              className="of-btn-secondary rounded-md p-1.5"
+              title="Ganti Tema"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
           </div>
         </header>
 
         {/* Desktop Multi-Tab Bar */}
         <div
-          className="hidden shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-1.5 md:flex"
+          className="hidden shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-1 md:flex"
           style={{ background: 'var(--of-bg)', borderColor: 'var(--of-border)' }}
         >
           {tabs.map((viewId) => {
@@ -305,24 +357,25 @@ export function App() {
               <div
                 key={viewId}
                 onClick={() => setActiveView(viewId)}
-                className="flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors"
+                className="flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors"
                 style={{
                   background: active ? 'var(--of-surface)' : 'transparent',
                   border: active ? '1px solid var(--of-border)' : '1px solid transparent',
                   color: active ? 'var(--of-fg)' : 'var(--of-muted)',
+                  boxShadow: active ? 'var(--of-shadow-sm)' : 'none',
                 }}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t[VIEW_META[viewId].labelKey]}</span>
+                <Icon className="h-3 w-3 shrink-0" style={{ color: active ? 'var(--of-accent)' : 'var(--of-muted)' }} />
+                <span className="whitespace-nowrap">{t[VIEW_META[viewId].labelKey]}</span>
                 {tabs.length > 1 && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       closeTab(viewId);
                     }}
-                    className="ml-1 rounded p-0.5 hover:bg-red-500/20"
+                    className="ml-0.5 rounded p-0.5 opacity-60 hover:bg-white/10 hover:opacity-100"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-2.5 w-2.5" />
                   </button>
                 )}
               </div>
@@ -330,11 +383,13 @@ export function App() {
           })}
         </div>
 
-        <main className="flex-1 overflow-y-auto p-4 pb-20 md:p-6 md:pb-6">{renderContent()}</main>
+        <main className="flex-1 overflow-y-auto px-4 py-5 pb-20 md:px-6 md:py-5 md:pb-6">
+          <div className="mx-auto max-w-6xl">{renderContent()}</div>
+        </main>
 
-        {/* Android / Mobile Bottom Navigation Bar */}
+        {/* Mobile Bottom Navigation */}
         <nav
-          className="flex h-16 shrink-0 items-center justify-around border-t md:hidden"
+          className="flex h-15 shrink-0 items-center justify-around border-t md:hidden"
           style={{ background: 'var(--of-surface)', borderColor: 'var(--of-border)' }}
         >
           {quickNavItems.map((viewId) => {
@@ -344,10 +399,10 @@ export function App() {
               <button
                 key={viewId}
                 onClick={() => openView(viewId)}
-                className="flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-semibold"
+                className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium"
                 style={{ color: active ? 'var(--of-accent)' : 'var(--of-muted)' }}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-4.5 w-4.5" />
                 <span>{t[VIEW_META[viewId].labelKey].split(' ')[0]}</span>
               </button>
             );
@@ -357,26 +412,34 @@ export function App() {
 
       {/* Mobile Drawer */}
       {mobileDrawer && (
-        <div className="fixed inset-0 z-50 flex bg-black/60 md:hidden" onClick={() => setMobileDrawer(false)}>
+        <div className="fixed inset-0 z-50 flex bg-black/65 md:hidden" onClick={() => setMobileDrawer(false)}>
           <div
-            className="flex h-full w-72 flex-col p-4"
-            style={{ background: 'var(--of-surface)' }}
+            className="flex h-full w-72 flex-col border-r p-4"
+            style={{ background: 'var(--of-surface)', borderColor: 'var(--of-border)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <div className="font-bold">{t.appName} — 7 Pilar</div>
-              <button onClick={() => setMobileDrawer(false)}>
-                <X className="h-5 w-5" />
+              <div className="flex items-center gap-2">
+                <OmniForgeLogo size={26} />
+                <span className="text-sm font-semibold">{t.appName}</span>
+              </div>
+              <button onClick={() => setMobileDrawer(false)} style={{ color: 'var(--of-muted)' }}>
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-1">
-              {SIDEBAR_VIEWS.map((viewId) => {
+            <div className="space-y-0.5 overflow-y-auto">
+              {ALL_SIDEBAR_VIEWS.map((viewId) => {
                 const Icon = VIEW_META[viewId].icon;
+                const active = activeView === viewId;
                 return (
                   <button
                     key={viewId}
                     onClick={() => openView(viewId)}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-blue-500/10"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium"
+                    style={{
+                      background: active ? 'var(--of-surface-elevated)' : 'transparent',
+                      color: active ? 'var(--of-fg)' : 'var(--of-muted)',
+                    }}
                   >
                     <Icon className="h-4 w-4" />
                     {t[VIEW_META[viewId].labelKey]}
@@ -400,16 +463,28 @@ export function App() {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="of-card pointer-events-auto px-4 py-2.5 text-xs font-semibold shadow-lg"
+            className="of-card pointer-events-auto flex items-center gap-2 px-3.5 py-2 text-xs font-medium"
             style={{
+              boxShadow: 'var(--of-shadow-md)',
               borderColor:
                 toast.level === 'error'
                   ? 'var(--of-danger)'
                   : toast.level === 'success'
                     ? 'var(--of-success)'
-                    : 'var(--of-accent)',
+                    : 'var(--of-border-strong)',
             }}
           >
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                background:
+                  toast.level === 'error'
+                    ? 'var(--of-danger)'
+                    : toast.level === 'success'
+                      ? 'var(--of-success)'
+                      : 'var(--of-accent)',
+              }}
+            />
             {toast.message}
           </div>
         ))}

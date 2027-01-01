@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Blocks, Box, CheckCircle2, Palette, Terminal } from 'lucide-react';
+import { Box, CheckCircle2, Code2, Globe, Palette, Terminal } from 'lucide-react';
+import { AppIcon } from '../components/AppIcons';
+import { PageHeader } from '../components/PageHeader';
 import type { ThemeMode } from '@omniforge/design-tokens';
 import { IframeSandboxHost } from '../components/IframeSandboxHost';
 import { getModulePackStatus, type ModulePackStatus } from '../lib/tauri';
@@ -21,46 +23,39 @@ export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-semibold" style={{ color: 'var(--of-accent)' }}>
-            TIER 2 • CLONED WEB & SANDBOXED MICRO-APPS (`@omniforge/bridge`)
+      <PageHeader
+        icon="micro-apps"
+        title="Micro-Apps Workspace"
+        subtitle="Alat web terisolasi sandbox dengan tema tersinkronisasi — berjalan penuh tanpa koneksi internet."
+        right={
+          <div className="of-segmented">
+            <button
+              onClick={() => setActiveTab('quick-tools')}
+              className={`of-seg-btn ${activeTab === 'quick-tools' ? 'of-seg-btn-active' : ''}`}
+            >
+              <Code2 className="h-3.5 w-3.5" /> Quick Tools
+            </button>
+            <button
+              onClick={() => setActiveTab('creative-studio')}
+              className={`of-seg-btn ${activeTab === 'creative-studio' ? 'of-seg-btn-active' : ''}`}
+            >
+              <Palette className="h-3.5 w-3.5" /> Creative Studio
+            </button>
+            <button
+              onClick={() => setActiveTab('viewer-3d')}
+              className={`of-seg-btn ${activeTab === 'viewer-3d' ? 'of-seg-btn-active' : ''}`}
+            >
+              <Box className="h-3.5 w-3.5" /> 3D Viewer
+            </button>
+            <button
+              onClick={() => setActiveTab('omni-tools')}
+              className={`of-seg-btn ${activeTab === 'omni-tools' ? 'of-seg-btn-active' : ''}`}
+            >
+              <Globe className="h-3.5 w-3.5" /> Omni-Tools
+            </button>
           </div>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <Blocks className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-            Micro-Apps Workspace
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setActiveTab('quick-tools')}
-            className={`${activeTab === 'quick-tools' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Quick Tools Sandbox
-          </button>
-          <button
-            onClick={() => setActiveTab('creative-studio')}
-            className={`${activeTab === 'creative-studio' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            <Palette className="h-3.5 w-3.5" />
-            Creative Studio
-          </button>
-          <button
-            onClick={() => setActiveTab('viewer-3d')}
-            className={`${activeTab === 'viewer-3d' ? 'of-btn-primary' : 'of-btn-secondary'} inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            <Box className="h-3.5 w-3.5" />
-            3D Viewer (STL/OBJ)
-          </button>
-          <button
-            onClick={() => setActiveTab('omni-tools')}
-            className={`${activeTab === 'omni-tools' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Omni-Tools Submodule (MIT)
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {activeTab === 'quick-tools' ? (
         <IframeSandboxHost
@@ -96,10 +91,13 @@ export function MicroAppsView({ theme, onToast }: MicroAppsViewProps) {
         />
       ) : (
         <div className="of-card space-y-4 p-6">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" style={{ color: 'var(--of-success)' }} />
+          <div className="flex items-start gap-3.5">
+            <AppIcon id="omni-tools" size="md" />
             <div>
-              <h3 className="font-bold">Git Submodule `iib0011/omni-tools` (MIT) Terpasang</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold">Omni-Tools Submodule (MIT)</h3>
+                <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--of-success)' }} />
+              </div>
               <p className="mt-1 text-sm" style={{ color: 'var(--of-muted)' }}>
                 Untuk menjaga instalasi inti tetap cepat dan bebas konflik dependensi (React 18 vs React 19),
                 <code>modules/omni-tools</code> sengaja dipisahkan dari <code>pnpm-workspace.yaml</code> dan

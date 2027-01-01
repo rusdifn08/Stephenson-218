@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { FileText, Merge, Scissors, Info, RotateCw, Stamp } from 'lucide-react';
+import { Merge, Scissors, Info, RotateCw, Stamp } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import {
   formatBytes,
   inspectPdf,
@@ -110,19 +111,13 @@ export function PdfSuiteView({ onToast }: PdfSuiteViewProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="of-card p-6">
-        <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-          TIER 1 • NATIVE RUST (`crates/omni-pdf` + `lopdf`)
-        </div>
-        <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-          <FileText className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-          PDF Suite Offline
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--of-muted)' }}>
-          Inspeksi, gabung, pisah, putar halaman, dan tambahkan watermark teks — 100% lokal tanpa upload cloud.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        icon="pdf-suite"
+        title="PDF Suite"
+        badge="100% Lokal"
+        subtitle="Inspeksi halaman, gabung, pisah rentang, putar orientasi & tambahkan watermark teks tanpa upload."
+      />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Inspect */}

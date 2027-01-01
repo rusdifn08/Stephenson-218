@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import {
-  CopyCheck,
   FolderSearch,
   FileEdit,
   Check,
@@ -11,6 +10,7 @@ import {
   FileArchive,
   FolderOpen,
 } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import {
   analyzeDiskUsage,
   applyBulkRename,
@@ -252,51 +252,31 @@ export function SystemToolsView({ onToast }: SystemToolsViewProps) {
   const hasConflict = plan.some((p) => p.conflict !== null);
 
   return (
-    <div className="space-y-5">
-      <div className="of-card flex flex-wrap items-center justify-between gap-3 p-6">
-        <div>
-          <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-            TIER 1 • NATIVE RUST (`crates/omni-sys` + `ripgrep` / `fd` / `zip` / Rayon)
+    <div className="space-y-4">
+      <PageHeader
+        icon="system-tools"
+        title="Utilitas Sistem & File"
+        subtitle="Pencarian cepat ripgrep/fd, peta ruang disk, arsip ZIP aman, pemindai duplikat & bulk renamer."
+        right={
+          <div className="of-segmented">
+            {([
+              ['search', 'Fast Search'],
+              ['disk', 'Disk Analyzer'],
+              ['archive', 'Archive ZIP'],
+              ['dups', 'Duplikat'],
+              ['rename', 'Bulk Rename'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`of-seg-btn ${tab === id ? 'of-seg-btn-active' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-            <CopyCheck className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-            Utilitas Sistem & File
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setTab('search')}
-            className={`${tab === 'search' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Fast Search (rg/fd)
-          </button>
-          <button
-            onClick={() => setTab('disk')}
-            className={`${tab === 'disk' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Disk Analyzer
-          </button>
-          <button
-            onClick={() => setTab('archive')}
-            className={`${tab === 'archive' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Archive (ZIP)
-          </button>
-          <button
-            onClick={() => setTab('dups')}
-            className={`${tab === 'dups' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Duplicate Finder
-          </button>
-          <button
-            onClick={() => setTab('rename')}
-            className={`${tab === 'rename' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
-          >
-            Bulk Renamer
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {tab === 'search' && (
         <div className="space-y-4">

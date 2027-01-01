@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Wifi, Radio, Send, Square, FolderOpen, RefreshCw } from 'lucide-react';
+import { Radio, Send, Square, FolderOpen, RefreshCw } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import {
   discoverLocalSendPeers,
   formatBytes,
@@ -112,20 +113,13 @@ export function LocalSendView({ onToast }: LocalSendViewProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="of-card p-6">
-        <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-          TIER 1 • NATIVE RUST (`crates/omni-localsend` • Desktop ↔ Android)
-        </div>
-        <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
-          <Wifi className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
-          LocalSend — Transfer File Wi-Fi Tanpa Internet
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--of-muted)' }}>
-          Kirim dan terima file antar PC dan HP melalui jaringan lokal tanpa server cloud, tanpa kompresi,
-          dengan verifikasi hash <b>SHA-256</b> otomatis.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        icon="localsend"
+        title="LocalSend LAN"
+        badge="Wi-Fi P2P"
+        subtitle="Transfer file cepat antar PC dan Android tanpa internet, tanpa kompresi & verifikasi SHA-256."
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Receiver */}
