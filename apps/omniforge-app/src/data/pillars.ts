@@ -8,6 +8,7 @@ export type ViewId =
   | 'notes'
   | 'localsend'
   | 'system-tools'
+  | 'vault'
   | 'launcher-hub'
   | 'settings';
 
@@ -150,6 +151,13 @@ export const COMMAND_ITEMS: CommandItem[] = [
     subtitle: 'Pencari file duplikat 2-tahap ala czkawka & pengubah nama massal',
     view: 'system-tools',
     keywords: ['duplicate', 'duplikat', 'czkawka', 'rename', 'bulk', 'system', 'file'],
+  },
+  {
+    id: 'cmd-vault',
+    title: 'Vault AES-256-GCM, SHA-256, Password & QR SVG (Tier 1 Rust)',
+    subtitle: 'Enkripsi file .omfg (Argon2id), verifikasi hash, password OsRng, & QR offline',
+    view: 'vault',
+    keywords: ['vault', 'encrypt', 'enkripsi', 'decrypt', 'aes', 'password', 'hash', 'sha256', 'qr', 'qrcode'],
   },
   {
     id: 'cmd-launcher',

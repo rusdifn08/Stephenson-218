@@ -9,6 +9,7 @@ import {
   StickyNote,
   Wifi,
   CopyCheck,
+  ShieldCheck,
   Rocket,
   Settings,
   Search,
@@ -32,6 +33,7 @@ import { MicroAppsView } from './views/MicroAppsView';
 import { NotesView } from './views/NotesView';
 import { LocalSendView } from './views/LocalSendView';
 import { SystemToolsView } from './views/SystemToolsView';
+import { VaultView } from './views/VaultView';
 import { LauncherHubView } from './views/LauncherHubView';
 import { SettingsView } from './views/SettingsView';
 
@@ -51,6 +53,7 @@ const VIEW_META: Record<ViewId, { labelKey: keyof typeof TRANSLATIONS.id; icon: 
   notes: { labelKey: 'notes', icon: StickyNote },
   localsend: { labelKey: 'localsend', icon: Wifi },
   'system-tools': { labelKey: 'systemTools', icon: CopyCheck },
+  vault: { labelKey: 'vault', icon: ShieldCheck },
   'launcher-hub': { labelKey: 'launcherHub', icon: Rocket },
   settings: { labelKey: 'settings', icon: Settings },
 };
@@ -65,6 +68,7 @@ const SIDEBAR_VIEWS: ViewId[] = [
   'notes',
   'localsend',
   'system-tools',
+  'vault',
   'launcher-hub',
   'settings',
 ];
@@ -137,6 +141,8 @@ export function App() {
         return <LocalSendView onToast={pushToast} />;
       case 'system-tools':
         return <SystemToolsView onToast={pushToast} />;
+      case 'vault':
+        return <VaultView onToast={pushToast} />;
       case 'launcher-hub':
         return <LauncherHubView lang={lang} onToast={pushToast} />;
       case 'settings':
@@ -176,7 +182,7 @@ export function App() {
               <div className="truncate">
                 <div className="text-sm font-bold leading-none">{t.appName}</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  v0.1.0 • Wave 4
+                  v0.1.0 • Wave 5
                 </div>
               </div>
             </div>

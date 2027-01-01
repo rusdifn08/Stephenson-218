@@ -6,6 +6,7 @@ members = [
     "crates/omni-image",
     "crates/omni-pdf",
     "crates/omni-notes",
+    "crates/omni-crypto",
     "crates/omni-downloader",
     "crates/omni-scanner",
     "crates/omni-localsend",

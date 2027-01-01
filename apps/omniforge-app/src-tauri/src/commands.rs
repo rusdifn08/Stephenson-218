@@ -1,4 +1,8 @@
 use omni_core::{JobEvent, OmniError};
+use omni_crypto::{
+    decrypt_file, encrypt_file, generate_password, generate_qr_svg, hash_and_verify_file,
+    save_qr_svg, HashVerifyResult, PasswordOptions, VaultResult,
+};
 use omni_downloader::{download_file, probe_url, DownloadProgress, DownloadResult, ProbeInfo};
 use omni_image::{
     compress_png_batch, convert_image_batch, ImageConvertOptions, ImageConvertResult,
@@ -424,6 +428,64 @@ pub fn notes_render(markdown: String) -> MarkdownRenderResult {
 #[tauri::command]
 pub fn notes_export_html(title: String, markdown: String, output_path: String) -> Result<u64, OmniError> {
     export_note_to_html(&title, &markdown, &PathBuf::from(output_path))
+}
+
+#[tauri::command]
+pub async fn crypto_encrypt_file(
+    input_path: String,
+    output_path: String,
+    passphrase: String,
+) -> Result<VaultResult, OmniError> {
+    let inp = PathBuf::from(input_path);
+    let out = PathBuf::from(output_path);
+    tokio::task::spawn_blocking(move || encrypt_file(&inp, &out, &passphrase))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn crypto_decrypt_file(
+    input_path: String,
+    output_path: String,
+    passphrase: String,
+) -> Result<VaultResult, OmniError> {
+    let inp = PathBuf::from(input_path);
+    let out = PathBuf::from(output_path);
+    tokio::task::spawn_blocking(move || decrypt_file(&inp, &out, &passphrase))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn crypto_hash_file(
+    path: String,
+    expected_sha256: Option<String>,
+) -> Result<HashVerifyResult, OmniError> {
+    let p = PathBuf::from(path);
+    tokio::task::spawn_blocking(move || hash_and_verify_file(&p, expected_sha256.as_deref()))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub fn crypto_generate_password(options: PasswordOptions) -> Result<String, OmniError> {
+    generate_password(&options)
+}
+
+#[tauri::command]
+pub fn crypto_generate_qr_svg(content: String) -> Result<String, OmniError> {
+    generate_qr_svg(&content)
+}
+
+#[tauri::command]
+pub fn crypto_save_qr_svg(content: String, output_path: String) -> Result<u64, OmniError> {
+    save_qr_svg(&content, &PathBuf::from(output_path))
 }
 
 #[tauri::command]

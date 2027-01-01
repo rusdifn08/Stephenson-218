@@ -4,9 +4,10 @@ All-in-One Open-Source Super-App & Unified Portable Launcher lintas platform (**
 
 **Lisensi Induk:** Dual-Licensed **`MIT OR Apache-2.0`** (Opsi B — lihat [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
-## Modul 5-Tier yang Sudah Aktif (Wave 1–4)
+## Modul 5-Tier yang Sudah Aktif (Wave 1–5)
 - **Tier 1 (Native Rust Core):**
   - `omni-core`: `OmniError`, `HandleRegistry`, verifikasi SHA-256, & `extract_zip_safe` (anti **Zip-Slip**).
+  - `omni-crypto`: **AES-256-GCM + Argon2id File Vault (`.omfg`)**, SHA-256 verifier, generator password (`OsRng`), & generator **QR Code SVG** offline.
   - `omni-image`: Batch PNG lossless optimizer (`oxipng`) + **Universal Image Converter & Resizer** (`PNG`, `JPG`, `WebP`, `BMP`, `ICO`).
   - `omni-pdf`: Inspect, Merge, Split, **Rotate (`90°/180°/270°`)**, & **Text Watermark** (`lopdf`).
   - `omni-scanner`: Smart Document Scanner ala TapScanner (auto edge detection, *4-point perspective warp*, filter B&W/Magic Color/Grayscale/High Contrast, & ekspor PDF multi-halaman **0 watermark**).

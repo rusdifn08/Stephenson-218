@@ -17,6 +17,8 @@ and clarifies how optional Tier 3/4 external software is kept legally isolated.
 | `ignore` / `grep-searcher` / `grep-regex` (`ripgrep` libs) | Unlicense OR MIT | Fast `.gitignore`-aware file & regex text search (`crates/omni-sys`) |
 | `walkdir` | Unlicense OR MIT | Directory walker (`crates/omni-sys`) |
 | `pulldown-cmark` | MIT | Offline GFM Markdown parser (`crates/omni-notes`) |
+| `aes-gcm` / `argon2` / `rand` | MIT OR Apache-2.0 | Authenticated file vault AES-256-GCM + Argon2id & CSPRNG (`crates/omni-crypto`) |
+| `qrcode` | MIT OR Apache-2.0 | Offline SVG QR code generator (`crates/omni-crypto`) |
 | `zip` | MIT | Safe DEFLATE archive extractor with Zip-Slip protection (`crates/omni-core`) |
 | `tokio` | MIT | Async runtime |
 | `rayon` | MIT OR Apache-2.0 | Data-parallel thread pool |

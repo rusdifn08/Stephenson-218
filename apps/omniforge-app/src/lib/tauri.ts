@@ -243,6 +243,28 @@ export interface MarkdownRenderResult {
   taskDone: number;
 }
 
+export interface VaultResult {
+  inputPath: string;
+  outputPath: string;
+  inputBytes: number;
+  outputBytes: number;
+}
+
+export interface HashVerifyResult {
+  path: string;
+  sizeBytes: number;
+  sha256: string;
+  matches: boolean | null;
+}
+
+export interface PasswordOptions {
+  length: number;
+  uppercase: boolean;
+  lowercase: boolean;
+  digits: boolean;
+  symbols: boolean;
+}
+
 export async function getShellCapabilities(): Promise<ShellCapabilities> {
   if (!isTauriRuntime()) {
     return {
@@ -573,4 +595,39 @@ export async function runFfmpegSidecar(
     outputPath,
     onLog: channel,
   });
+}
+
+export async function encryptVaultFile(
+  inputPath: string,
+  outputPath: string,
+  passphrase: string,
+): Promise<VaultResult> {
+  return invoke<VaultResult>('crypto_encrypt_file', { inputPath, outputPath, passphrase });
+}
+
+export async function decryptVaultFile(
+  inputPath: string,
+  outputPath: string,
+  passphrase: string,
+): Promise<VaultResult> {
+  return invoke<VaultResult>('crypto_decrypt_file', { inputPath, outputPath, passphrase });
+}
+
+export async function hashAndVerifyFile(
+  path: string,
+  expectedSha256: string | null,
+): Promise<HashVerifyResult> {
+  return invoke<HashVerifyResult>('crypto_hash_file', { path, expectedSha256 });
+}
+
+export async function generateSecurePassword(options: PasswordOptions): Promise<string> {
+  return invoke<string>('crypto_generate_password', { options });
+}
+
+export async function generateQrSvg(content: string): Promise<string> {
+  return invoke<string>('crypto_generate_qr_svg', { content });
+}
+
+export async function saveQrSvg(content: string, outputPath: string): Promise<number> {
+  return invoke<number>('crypto_save_qr_svg', { content, outputPath });
 }
