@@ -21,6 +21,8 @@ omni-core = { path = "../../../crates/omni-core" }
 omni-image = { path = "../../../crates/omni-image" }
 omni-pdf = { path = "../../../crates/omni-pdf" }
 omni-downloader = { path = "../../../crates/omni-downloader" }
+omni-scanner = { path = "../../../crates/omni-scanner" }
+omni-localsend = { path = "../../../crates/omni-localsend" }
 omni-sys = { path = "../../../crates/omni-sys" }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

@@ -30,6 +30,14 @@ function classifyFile(fileName: string): DroppedFileInfo {
       targetView: 'image-lab',
     };
   }
+  if (['jpg', 'jpeg', 'webp'].includes(ext)) {
+    return {
+      name: fileName,
+      ext: `.${ext}`,
+      recommendation: 'Pindai / Rapikan Dokumen (Smart Scanner — Tier 1 Rust)',
+      targetView: 'scanner',
+    };
+  }
   if (['pdf'].includes(ext)) {
     return {
       name: fileName,

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Home,
   Download,
+  ScanLine,
   ImageDown,
   FileText,
   Blocks,
+  Wifi,
   CopyCheck,
   Rocket,
   Settings,
@@ -22,9 +24,11 @@ import { TRANSLATIONS, type Lang } from './i18n/translations';
 import { CommandPalette } from './components/CommandPalette';
 import { HomeDropzoneView } from './views/HomeDropzoneView';
 import { DownloaderView } from './views/DownloaderView';
+import { ScannerView } from './views/ScannerView';
 import { ImageLabView } from './views/ImageLabView';
 import { PdfSuiteView } from './views/PdfSuiteView';
 import { MicroAppsView } from './views/MicroAppsView';
+import { LocalSendView } from './views/LocalSendView';
 import { SystemToolsView } from './views/SystemToolsView';
 import { LauncherHubView } from './views/LauncherHubView';
 import { SettingsView } from './views/SettingsView';
@@ -38,9 +42,11 @@ interface ToastMsg {
 const VIEW_META: Record<ViewId, { labelKey: keyof typeof TRANSLATIONS.id; icon: typeof Home }> = {
   home: { labelKey: 'home', icon: Home },
   downloader: { labelKey: 'downloader', icon: Download },
+  scanner: { labelKey: 'scanner', icon: ScanLine },
   'image-lab': { labelKey: 'imageLab', icon: ImageDown },
   'pdf-suite': { labelKey: 'pdfSuite', icon: FileText },
   'micro-apps': { labelKey: 'microApps', icon: Blocks },
+  localsend: { labelKey: 'localsend', icon: Wifi },
   'system-tools': { labelKey: 'systemTools', icon: CopyCheck },
   'launcher-hub': { labelKey: 'launcherHub', icon: Rocket },
   settings: { labelKey: 'settings', icon: Settings },
@@ -49,9 +55,11 @@ const VIEW_META: Record<ViewId, { labelKey: keyof typeof TRANSLATIONS.id; icon: 
 const SIDEBAR_VIEWS: ViewId[] = [
   'home',
   'downloader',
+  'scanner',
   'image-lab',
   'pdf-suite',
   'micro-apps',
+  'localsend',
   'system-tools',
   'launcher-hub',
   'settings',
@@ -111,12 +119,16 @@ export function App() {
         return <HomeDropzoneView lang={lang} onNavigate={openView} />;
       case 'downloader':
         return <DownloaderView onToast={pushToast} />;
+      case 'scanner':
+        return <ScannerView onToast={pushToast} />;
       case 'image-lab':
         return <ImageLabView onToast={pushToast} />;
       case 'pdf-suite':
         return <PdfSuiteView onToast={pushToast} />;
       case 'micro-apps':
         return <MicroAppsView theme={theme} onToast={pushToast} />;
+      case 'localsend':
+        return <LocalSendView onToast={pushToast} />;
       case 'system-tools':
         return <SystemToolsView onToast={pushToast} />;
       case 'launcher-hub':
@@ -134,7 +146,7 @@ export function App() {
     }
   };
 
-  const quickNavItems: ViewId[] = ['home', 'downloader', 'pdf-suite', 'micro-apps', 'system-tools'];
+  const quickNavItems: ViewId[] = ['home', 'scanner', 'downloader', 'localsend', 'micro-apps'];
 
   return (
     <div className="flex h-screen flex-col overflow-hidden md:flex-row">
@@ -158,7 +170,7 @@ export function App() {
               <div className="truncate">
                 <div className="text-sm font-bold leading-none">{t.appName}</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  v0.1.0 • Wave 1
+                  v0.1.0 • Wave 2
                 </div>
               </div>
             </div>

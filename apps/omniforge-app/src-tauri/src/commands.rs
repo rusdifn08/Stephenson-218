@@ -1,7 +1,15 @@
 use omni_core::{JobEvent, OmniError};
 use omni_downloader::{download_file, probe_url, DownloadProgress, DownloadResult, ProbeInfo};
 use omni_image::{compress_png_batch, PngCompressOptions, PngCompressResult};
+use omni_localsend::{
+    detect_local_ip, discover_peers, send_file_to_peer, start_receiver, LocalSendReceiver,
+    PeerInfo, ReceiverStatus, TransferResult,
+};
 use omni_pdf::{inspect_pdf, merge_pdfs, split_pdf, PdfInfo};
+use omni_scanner::{
+    detect_document_bounds, export_scans_to_pdf, process_scan_page, CornerPoints, ScanFilter,
+    ScanPageResult,
+};
 use omni_sys::{
     apply_bulk_rename, find_duplicates, preview_bulk_rename, DuplicateScanReport, RenamePlanItem,
     RenameRule,
@@ -17,6 +25,7 @@ use tauri::{AppHandle, State};
 #[derive(Default)]
 pub struct AppState {
     pub download_cancels: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    pub localsend_receiver: Mutex<Option<LocalSendReceiver>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -285,6 +294,112 @@ pub fn sys_preview_bulk_rename(paths: Vec<String>, rule: RenameRule) -> Vec<Rena
 #[tauri::command]
 pub fn sys_apply_bulk_rename(items: Vec<RenamePlanItem>) -> Result<usize, OmniError> {
     apply_bulk_rename(&items)
+}
+
+#[tauri::command]
+pub async fn scanner_detect_bounds(input_path: String) -> Result<CornerPoints, OmniError> {
+    let p = PathBuf::from(input_path);
+    tokio::task::spawn_blocking(move || detect_document_bounds(&p))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn scanner_process_page(
+    input_path: String,
+    output_path: String,
+    corners: Option<CornerPoints>,
+    filter: ScanFilter,
+) -> Result<ScanPageResult, OmniError> {
+    let inp = PathBuf::from(input_path);
+    let out = PathBuf::from(output_path);
+    tokio::task::spawn_blocking(move || process_scan_page(&inp, &out, corners, filter))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn scanner_export_pdf(
+    image_paths: Vec<String>,
+    output_pdf: String,
+) -> Result<PdfInfo, OmniError> {
+    let paths: Vec<PathBuf> = image_paths.into_iter().map(PathBuf::from).collect();
+    let out = PathBuf::from(output_pdf);
+    tokio::task::spawn_blocking(move || export_scans_to_pdf(&paths, &out))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub fn localsend_get_status(state: State<'_, AppState>) -> Result<ReceiverStatus, OmniError> {
+    let guard = state.localsend_receiver.lock().map_err(|_| OmniError::Processing {
+        message: "LocalSend state lock poisoned".into(),
+    })?;
+    if let Some(rx) = guard.as_ref() {
+        Ok(rx.status())
+    } else {
+        Ok(ReceiverStatus {
+            running: false,
+            alias: "OmniForge-Device".into(),
+            port: omni_localsend::LOCALSEND_DEFAULT_PORT,
+            local_ip: detect_local_ip(),
+            save_dir: String::new(),
+            received_files: Vec::new(),
+        })
+    }
+}
+
+#[tauri::command]
+pub async fn localsend_start_receiver(
+    alias: String,
+    save_dir: String,
+    port: u16,
+    state: State<'_, AppState>,
+) -> Result<ReceiverStatus, OmniError> {
+    // Stop existing receiver if any before rebinding
+    if let Ok(mut guard) = state.localsend_receiver.lock() {
+        if let Some(old) = guard.take() {
+            old.stop();
+        }
+    }
+    let rx = start_receiver(alias, PathBuf::from(save_dir), port).await?;
+    let status = rx.status();
+    let mut guard = state.localsend_receiver.lock().map_err(|_| OmniError::Processing {
+        message: "LocalSend state lock poisoned".into(),
+    })?;
+    *guard = Some(rx);
+    Ok(status)
+}
+
+#[tauri::command]
+pub fn localsend_stop_receiver(state: State<'_, AppState>) -> Result<(), OmniError> {
+    let mut guard = state.localsend_receiver.lock().map_err(|_| OmniError::Processing {
+        message: "LocalSend state lock poisoned".into(),
+    })?;
+    if let Some(old) = guard.take() {
+        old.stop();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn localsend_discover(timeout_ms: u64) -> Result<Vec<PeerInfo>, OmniError> {
+    discover_peers(timeout_ms).await
+}
+
+#[tauri::command]
+pub async fn localsend_send_file(
+    ip: String,
+    port: u16,
+    file_path: String,
+) -> Result<TransferResult, OmniError> {
+    send_file_to_peer(&ip, port, &PathBuf::from(file_path)).await
 }
 
 #[tauri::command]

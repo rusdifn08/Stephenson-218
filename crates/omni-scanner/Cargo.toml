@@ -1,0 +1,16 @@
+[package]
+name = "omni-scanner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omni-core = { path = "../omni-core" }
+omni-pdf = { path = "../omni-pdf" }
+lopdf = "0.34"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+imageproc = { version = "0.25", default-features = false }
+serde.workspace = true
+
+[dev-dependencies]
+uuid.workspace = true

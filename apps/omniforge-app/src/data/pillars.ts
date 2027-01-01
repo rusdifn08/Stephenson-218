@@ -1,9 +1,11 @@
 export type ViewId =
   | 'home'
   | 'downloader'
+  | 'scanner'
   | 'image-lab'
   | 'pdf-suite'
   | 'micro-apps'
+  | 'localsend'
   | 'system-tools'
   | 'launcher-hub'
   | 'settings';
@@ -38,9 +40,9 @@ export const PILLARS: PillarDef[] = [
     id: 'scanner',
     labelId: '3. Document Scanner',
     labelEn: '3. Document Scanner',
-    targetView: 'pdf-suite',
+    targetView: 'scanner',
     tierBadge: 'T1/T5',
-    status: 'planned',
+    status: 'ready',
   },
   {
     id: 'design-media',
@@ -68,9 +70,9 @@ export const PILLARS: PillarDef[] = [
   },
   {
     id: 'utilities',
-    labelId: '7. Utilitas & Sistem',
-    labelEn: '7. Utilities & System',
-    targetView: 'system-tools',
+    labelId: '7. Transfer & Sistem',
+    labelEn: '7. Transfer & System',
+    targetView: 'localsend',
     tierBadge: 'T1/T2',
     status: 'ready',
   },
@@ -100,6 +102,13 @@ export const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['download', 'unduh', 'idm', 'accelerator', 'range', 'reqwest'],
   },
   {
+    id: 'cmd-scanner',
+    title: 'Smart Document Scanner (Ala TapScanner — Tier 1 Rust)',
+    subtitle: 'Auto-crop perspektif, filter B&W/Magic Color, ekspor PDF 0 watermark',
+    view: 'scanner',
+    keywords: ['scan', 'scanner', 'tapscanner', 'camscanner', 'dokumen', 'crop', 'pdf'],
+  },
+  {
     id: 'cmd-oxipng',
     title: 'PNG Optimizer (oxipng — Tier 1 Rust)',
     subtitle: 'Kompresi PNG lossless paralel dengan Rayon',
@@ -119,6 +128,13 @@ export const COMMAND_ITEMS: CommandItem[] = [
     subtitle: 'JSON, Base64, SHA-256, Text Stats & Git Submodule iib0011/omni-tools',
     view: 'micro-apps',
     keywords: ['json', 'base64', 'hash', 'sha256', 'omni-tools', 'wasm', 'sandbox'],
+  },
+  {
+    id: 'cmd-localsend',
+    title: 'LocalSend LAN Transfer (Desktop ↔ Android — Tier 1 Rust)',
+    subtitle: 'Kirim & terima file Wi-Fi lokal tanpa internet + SHA-256',
+    view: 'localsend',
+    keywords: ['localsend', 'airdrop', 'transfer', 'wifi', 'lan', 'kirim'],
   },
   {
     id: 'cmd-system',

@@ -141,6 +141,59 @@ export interface ModulePackStatus {
   protocolUrl: string;
 }
 
+export type ScanFilter = 'original' | 'grayscale' | 'blackAndWhite' | 'magicColor' | 'highContrast';
+
+export interface CornerPoints {
+  topLeft: [number, number];
+  topRight: [number, number];
+  bottomRight: [number, number];
+  bottomLeft: [number, number];
+}
+
+export interface ScanPageResult {
+  inputPath: string;
+  outputPath: string;
+  width: number;
+  height: number;
+  outputBytes: number;
+  filter: ScanFilter;
+  cropped: boolean;
+}
+
+export interface PeerInfo {
+  fingerprint: string;
+  alias: string;
+  deviceModel: string;
+  deviceType: string;
+  ip: string;
+  port: number;
+}
+
+export interface ReceivedFileRecord {
+  fileName: string;
+  savedPath: string;
+  sizeBytes: number;
+  sha256: string;
+  receivedAtMs: number;
+}
+
+export interface ReceiverStatus {
+  running: boolean;
+  alias: string;
+  port: number;
+  localIp: string;
+  saveDir: string;
+  receivedFiles: ReceivedFileRecord[];
+}
+
+export interface TransferResult {
+  peer: string;
+  fileName: string;
+  sizeBytes: number;
+  sha256: string;
+  verified: boolean;
+}
+
 export async function getShellCapabilities(): Promise<ShellCapabilities> {
   if (!isTauriRuntime()) {
     return {
@@ -286,4 +339,64 @@ export function formatBytes(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB'];
   const i = Math.min(Math.floor(Math.log(Math.abs(bytes)) / Math.log(1024)), units.length - 1);
   return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+export async function detectScanBounds(inputPath: string): Promise<CornerPoints> {
+  return invoke<CornerPoints>('scanner_detect_bounds', { inputPath });
+}
+
+export async function processScanPage(
+  inputPath: string,
+  outputPath: string,
+  corners: CornerPoints | null,
+  filter: ScanFilter,
+): Promise<ScanPageResult> {
+  return invoke<ScanPageResult>('scanner_process_page', {
+    inputPath,
+    outputPath,
+    corners,
+    filter,
+  });
+}
+
+export async function exportScansToPdf(imagePaths: string[], outputPdf: string): Promise<PdfInfo> {
+  return invoke<PdfInfo>('scanner_export_pdf', { imagePaths, outputPdf });
+}
+
+export async function getLocalSendStatus(): Promise<ReceiverStatus> {
+  if (!isTauriRuntime()) {
+    return {
+      running: false,
+      alias: 'OmniForge-Browser',
+      port: 53317,
+      localIp: '127.0.0.1',
+      saveDir: '',
+      receivedFiles: [],
+    };
+  }
+  return invoke<ReceiverStatus>('localsend_get_status');
+}
+
+export async function startLocalSendReceiver(
+  alias: string,
+  saveDir: string,
+  port: number,
+): Promise<ReceiverStatus> {
+  return invoke<ReceiverStatus>('localsend_start_receiver', { alias, saveDir, port });
+}
+
+export async function stopLocalSendReceiver(): Promise<void> {
+  return invoke<void>('localsend_stop_receiver');
+}
+
+export async function discoverLocalSendPeers(timeoutMs = 1500): Promise<PeerInfo[]> {
+  return invoke<PeerInfo[]>('localsend_discover', { timeoutMs });
+}
+
+export async function sendLocalSendFile(
+  ip: string,
+  port: number,
+  filePath: string,
+): Promise<TransferResult> {
+  return invoke<TransferResult>('localsend_send_file', { ip, port, filePath });
 }
