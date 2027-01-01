@@ -1,0 +1,19 @@
+{
+  "name": "omniforge-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "scripts": {
+    "dev": "pnpm --filter omniforge-app dev",
+    "build": "pnpm --filter omniforge-app build",
+    "tauri:dev": "pnpm --filter omniforge-app tauri dev",
+    "tauri:build": "pnpm --filter omniforge-app tauri build",
+    "build:exe": "pnpm run build && cargo build --release -p omniforge-app --features custom-protocol",
+    "check:rust": "cargo check --workspace",
+    "test:rust": "cargo test --workspace",
+    "audit:licenses": "node scripts/audit-licenses.mjs",
+    "build:module:omni-tools": "node scripts/build-modules.mjs --module omni-tools",
+    "android:init": "pnpm --filter omniforge-app tauri android init",
+    "android:dev": "pnpm --filter omniforge-app tauri android dev"
+  }
+}

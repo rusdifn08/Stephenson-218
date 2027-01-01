@@ -1,0 +1,92 @@
+mod commands;
+
+use std::path::Path;
+use tauri::http::{header, Response, StatusCode};
+
+fn guess_mime(path: &Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js") | Some("mjs") => "application/javascript; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("json") => "application/json; charset=utf-8",
+        Some("wasm") => "application/wasm",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("woff2") => "font/woff2",
+        _ => "application/octet-stream",
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        builder = builder.plugin(tauri_plugin_shell::init());
+    }
+
+    builder
+        .manage(commands::AppState::default())
+        .register_uri_scheme_protocol("omniforge-pack", |ctx, request| {
+            let raw_path = request.uri().path().trim_start_matches('/');
+            let decoded = if raw_path.is_empty() {
+                "index.html".to_string()
+            } else {
+                raw_path.to_string()
+            };
+
+            let safe_rel = match omni_core::validate_archive_entry_path(Path::new(&decoded)) {
+                Ok(p) => p,
+                Err(_) => {
+                    return Response::builder()
+                        .status(StatusCode::FORBIDDEN)
+                        .body(b"Forbidden path".to_vec())
+                        .unwrap();
+                }
+            };
+
+            let root = commands::resolve_packs_root(Some(ctx.app_handle()));
+            let full_path = root.join(safe_rel);
+            match std::fs::read(&full_path) {
+                Ok(bytes) => Response::builder()
+                    .status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, guess_mime(&full_path))
+                    .body(bytes)
+                    .unwrap(),
+                Err(_) => Response::builder()
+                    .status(StatusCode::NOT_FOUND)
+                    .body(b"Asset pack file not found".to_vec())
+                    .unwrap(),
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::shell_get_capabilities,
+            commands::image_compress_png,
+            commands::pdf_info,
+            commands::pdf_merge,
+            commands::pdf_split,
+            commands::download_probe,
+            commands::download_start,
+            commands::download_cancel,
+            commands::sys_find_duplicates,
+            commands::sys_preview_bulk_rename,
+            commands::sys_apply_bulk_rename,
+            commands::sidecar_list,
+            commands::sidecar_install_offline,
+            commands::launcher_list_catalog,
+            commands::launcher_register_existing,
+            commands::launcher_unregister,
+            commands::launcher_launch,
+            commands::module_pack_status,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running OmniForge");
+}

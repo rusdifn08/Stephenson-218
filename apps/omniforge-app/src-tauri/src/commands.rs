@@ -1,0 +1,428 @@
+use omni_core::{JobEvent, OmniError};
+use omni_downloader::{download_file, probe_url, DownloadProgress, DownloadResult, ProbeInfo};
+use omni_image::{compress_png_batch, PngCompressOptions, PngCompressResult};
+use omni_pdf::{inspect_pdf, merge_pdfs, split_pdf, PdfInfo};
+use omni_sys::{
+    apply_bulk_rename, find_duplicates, preview_bulk_rename, DuplicateScanReport, RenamePlanItem,
+    RenameRule,
+};
+use serde::Serialize;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use tauri::ipc::Channel;
+use tauri::{AppHandle, State};
+
+#[derive(Default)]
+pub struct AppState {
+    pub download_cancels: Mutex<HashMap<String, Arc<AtomicBool>>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShellCapabilities {
+    pub os: String,
+    pub arch: String,
+    pub is_mobile: bool,
+    pub version: String,
+    pub license: String,
+    pub packs_dir: String,
+    pub desktop_launcher_supported: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModulePackStatus {
+    pub pack_id: String,
+    pub installed: bool,
+    pub pack_path: Option<String>,
+    pub submodule_present: bool,
+    pub protocol_url: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LauncherCatalogResponse {
+    pub desktop_only: bool,
+    pub apps_root: String,
+    pub apps: serde_json::Value,
+}
+
+pub fn resolve_packs_root(app: Option<&AppHandle>) -> PathBuf {
+    #[cfg(target_os = "windows")]
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        let p = PathBuf::from(local).join("OmniForge").join("packs");
+        if p.exists() {
+            return p;
+        }
+    }
+    if let Some(app_handle) = app {
+        if let Ok(dir) = tauri::Manager::path(app_handle).app_data_dir() {
+            let p = dir.join("packs");
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    let cwd_packs = PathBuf::from("packs");
+    if cwd_packs.exists() {
+        return cwd_packs;
+    }
+    let parent_packs = PathBuf::from("../../..").join("packs");
+    if parent_packs.exists() {
+        return parent_packs;
+    }
+    #[cfg(target_os = "windows")]
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        return PathBuf::from(local).join("OmniForge").join("packs");
+    }
+    cwd_packs
+}
+
+#[tauri::command]
+pub fn shell_get_capabilities(app: AppHandle) -> ShellCapabilities {
+    let is_mobile = cfg!(any(target_os = "android", target_os = "ios"));
+    ShellCapabilities {
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        is_mobile,
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        license: "MIT OR Apache-2.0".to_string(),
+        packs_dir: resolve_packs_root(Some(&app)).display().to_string(),
+        desktop_launcher_supported: !is_mobile,
+    }
+}
+
+#[tauri::command]
+pub async fn image_compress_png(
+    inputs: Vec<String>,
+    level: u8,
+    output_dir: Option<String>,
+    on_event: Channel<JobEvent>,
+) -> Result<Vec<PngCompressResult>, OmniError> {
+    if inputs.is_empty() {
+        return Err(OmniError::InvalidInput {
+            message: "Please select at least one PNG file".into(),
+        });
+    }
+
+    let items: Vec<(PathBuf, PathBuf)> = inputs
+        .into_iter()
+        .map(|p| {
+            let input = PathBuf::from(p);
+            let stem = input
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("output");
+            let target_dir = output_dir
+                .as_ref()
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    input
+                        .parent()
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|| PathBuf::from("."))
+                });
+            let output = target_dir.join(format!("{stem}.min.png"));
+            (input, output)
+        })
+        .collect();
+
+    let total = items.len();
+    let job_id = "png-compress".to_string();
+    let _ = on_event.send(JobEvent::Started {
+        job_id: job_id.clone(),
+        total,
+    });
+
+    let opts = PngCompressOptions {
+        level: level.clamp(0, 6),
+        strip_safe: true,
+    };
+
+    let event_chan = on_event.clone();
+    let job_id_inner = job_id.clone();
+
+    let raw_results = tokio::task::spawn_blocking(move || {
+        compress_png_batch(&items, &opts, |completed, total, current_item| {
+            let percent = if total > 0 {
+                (completed as f32 / total as f32) * 100.0
+            } else {
+                100.0
+            };
+            let _ = event_chan.send(JobEvent::Progress {
+                job_id: job_id_inner.clone(),
+                completed,
+                total,
+                current_item: current_item.to_string(),
+                percent,
+            });
+        })
+    })
+    .await
+    .map_err(|e| OmniError::Processing {
+        message: format!("Worker join error: {e}"),
+    })?;
+
+    let mut ok_results = Vec::with_capacity(raw_results.len());
+    for res in raw_results {
+        match res {
+            Ok(r) => ok_results.push(r),
+            Err(e) => {
+                let _ = on_event.send(JobEvent::Failed {
+                    job_id,
+                    message: e.to_string(),
+                });
+                return Err(e);
+            }
+        }
+    }
+
+    let _ = on_event.send(JobEvent::Completed { job_id, total });
+    Ok(ok_results)
+}
+
+#[tauri::command]
+pub fn pdf_info(path: String) -> Result<PdfInfo, OmniError> {
+    inspect_pdf(&PathBuf::from(path))
+}
+
+#[tauri::command]
+pub async fn pdf_merge(inputs: Vec<String>, output: String) -> Result<PdfInfo, OmniError> {
+    let input_paths: Vec<PathBuf> = inputs.into_iter().map(PathBuf::from).collect();
+    let out_path = PathBuf::from(output);
+    tokio::task::spawn_blocking(move || merge_pdfs(&input_paths, &out_path))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn pdf_split(
+    input: String,
+    start_page: u32,
+    end_page: u32,
+    output: String,
+) -> Result<PdfInfo, OmniError> {
+    let in_path = PathBuf::from(input);
+    let out_path = PathBuf::from(output);
+    tokio::task::spawn_blocking(move || split_pdf(&in_path, start_page, end_page, &out_path))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn download_probe(url: String) -> Result<ProbeInfo, OmniError> {
+    probe_url(&url).await
+}
+
+#[tauri::command]
+pub async fn download_start(
+    job_id: String,
+    url: String,
+    output_path: String,
+    connections: u8,
+    on_event: Channel<DownloadProgress>,
+    state: State<'_, AppState>,
+) -> Result<DownloadResult, OmniError> {
+    let cancel_flag = Arc::new(AtomicBool::new(false));
+    {
+        let mut map = state.download_cancels.lock().map_err(|_| OmniError::Processing {
+            message: "Download state lock poisoned".into(),
+        })?;
+        map.insert(job_id.clone(), cancel_flag.clone());
+    }
+
+    let out = PathBuf::from(output_path);
+    let event_chan = on_event.clone();
+    let res = download_file(&job_id, &url, &out, connections, cancel_flag, move |p| {
+        let _ = event_chan.send(p);
+    })
+    .await;
+
+    if let Ok(mut map) = state.download_cancels.lock() {
+        map.remove(&job_id);
+    }
+    res
+}
+
+#[tauri::command]
+pub fn download_cancel(job_id: String, state: State<'_, AppState>) -> Result<bool, OmniError> {
+    let map = state.download_cancels.lock().map_err(|_| OmniError::Processing {
+        message: "Download state lock poisoned".into(),
+    })?;
+    if let Some(flag) = map.get(&job_id) {
+        flag.store(true, Ordering::Relaxed);
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+pub async fn sys_find_duplicates(
+    root_dir: String,
+    min_size_bytes: u64,
+) -> Result<DuplicateScanReport, OmniError> {
+    let dir = PathBuf::from(root_dir);
+    tokio::task::spawn_blocking(move || find_duplicates(&dir, min_size_bytes))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub fn sys_preview_bulk_rename(paths: Vec<String>, rule: RenameRule) -> Vec<RenamePlanItem> {
+    let path_bufs: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+    preview_bulk_rename(&path_bufs, &rule)
+}
+
+#[tauri::command]
+pub fn sys_apply_bulk_rename(items: Vec<RenamePlanItem>) -> Result<usize, OmniError> {
+    apply_bulk_rename(&items)
+}
+
+#[tauri::command]
+pub fn sidecar_list() -> Result<serde_json::Value, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_sidecar::get_sidecars_root_dir();
+        let list = omni_sidecar::list_sidecars_with_status(&root)?;
+        return serde_json::to_value(list).map_err(|e| OmniError::Processing {
+            message: e.to_string(),
+        });
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        Err(OmniError::UnsupportedPlatform {
+            feature: "sidecar_list".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn sidecar_install_offline(id: String, source_path: String) -> Result<String, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_sidecar::get_sidecars_root_dir();
+        let path = omni_sidecar::install_sidecar_offline(&root, &id, &PathBuf::from(source_path), None)?;
+        return Ok(path.display().to_string());
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (id, source_path);
+        Err(OmniError::UnsupportedPlatform {
+            feature: "sidecar_install_offline".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn launcher_list_catalog() -> Result<LauncherCatalogResponse, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_launcher::get_apps_root_dir();
+        let apps = omni_launcher::list_catalog_with_status(&root)?;
+        return Ok(LauncherCatalogResponse {
+            desktop_only: false,
+            apps_root: root.display().to_string(),
+            apps: serde_json::to_value(apps).unwrap_or_else(|_| serde_json::json!([])),
+        });
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        Ok(LauncherCatalogResponse {
+            desktop_only: true,
+            apps_root: String::new(),
+            apps: serde_json::json!([]),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn launcher_register_existing(app_id: String, executable_path: String) -> Result<serde_json::Value, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_launcher::get_apps_root_dir();
+        let status = omni_launcher::register_existing_app(&root, &app_id, &PathBuf::from(executable_path))?;
+        return serde_json::to_value(status).map_err(|e| OmniError::Processing {
+            message: e.to_string(),
+        });
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (app_id, executable_path);
+        Err(OmniError::UnsupportedPlatform {
+            feature: "launcher_register_existing".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn launcher_unregister(app_id: String) -> Result<(), OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_launcher::get_apps_root_dir();
+        return omni_launcher::unregister_app(&root, &app_id);
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = app_id;
+        Err(OmniError::UnsupportedPlatform {
+            feature: "launcher_unregister".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn launcher_launch(app_id: String, file_args: Vec<String>) -> Result<u32, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_launcher::get_apps_root_dir();
+        return omni_launcher::launch_app(&root, &app_id, &file_args);
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (app_id, file_args);
+        Err(OmniError::UnsupportedPlatform {
+            feature: "launcher_launch".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn module_pack_status(app: AppHandle, pack_id: String) -> Result<ModulePackStatus, OmniError> {
+    let safe_id = omni_core::validate_archive_entry_path(std::path::Path::new(&pack_id))?
+        .to_string_lossy()
+        .to_string();
+    let packs_root = resolve_packs_root(Some(&app));
+    let pack_index = packs_root.join(&safe_id).join("index.html");
+    let installed = pack_index.is_file();
+
+    let submodule_rel = PathBuf::from("modules").join(&safe_id);
+    let submodule_alt = PathBuf::from("../../..").join("modules").join(&safe_id);
+    let submodule_present = submodule_rel.is_dir() || submodule_alt.is_dir();
+
+    let protocol_url = if cfg!(target_os = "windows") {
+        format!("http://omniforge-pack.localhost/{safe_id}/index.html")
+    } else {
+        format!("omniforge-pack://localhost/{safe_id}/index.html")
+    };
+
+    Ok(ModulePackStatus {
+        pack_id: safe_id,
+        installed,
+        pack_path: if installed {
+            Some(pack_index.display().to_string())
+        } else {
+            None
+        },
+        submodule_present,
+        protocol_url,
+    })
+}

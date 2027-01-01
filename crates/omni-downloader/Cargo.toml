@@ -1,0 +1,15 @@
+[package]
+name = "omni-downloader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omni-core = { path = "../omni-core" }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+tokio.workspace = true
+futures-util = "0.3"
+serde.workspace = true
+
+[dev-dependencies]
+uuid.workspace = true

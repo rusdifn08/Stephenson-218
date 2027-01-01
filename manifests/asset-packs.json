@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "packs": [
+    {
+      "id": "omni-tools",
+      "name": "Omni-Tools Web Suite",
+      "license": "MIT",
+      "protocolRoot": "omniforge-pack://omni-tools/",
+      "version": "0.7.0",
+      "sourceSubmodule": "modules/omni-tools",
+      "minRamMb": 512,
+      "androidRecommended": "all",
+      "notes": "Submodule Git lokal; jalankan `pnpm run build:module:omni-tools`."
+    },
+    {
+      "id": "graphite-wasm",
+      "name": "Graphite 2D Editor (WASM)",
+      "license": "MIT OR Apache-2.0",
+      "protocolRoot": "omniforge-pack://graphite-wasm/",
+      "version": "planned",
+      "minRamMb": 2048,
+      "androidRecommended": "tablet",
+      "notes": "Gelombang 3 — disajikan sebagai static pack agar installer inti < 18 MB."
+    },
+    {
+      "id": "univer-core",
+      "name": "Univer Office SDK (Apache-2.0 Core)",
+      "license": "Apache-2.0",
+      "protocolRoot": "omniforge-pack://univer-core/",
+      "version": "planned",
+      "minRamMb": 1024,
+      "androidRecommended": "tablet",
+      "notes": "Hanya paket @univerjs/* inti Apache-2.0; @univerjs-pro/* diblokir."
+    }
+  ]
+}

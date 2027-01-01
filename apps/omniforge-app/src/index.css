@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@omniforge/design-tokens/tokens.css";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--of-bg);
+  color: var(--of-fg);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.of-card {
+  background-color: var(--of-surface);
+  border: 1px solid var(--of-border);
+  border-radius: var(--of-radius);
+}
+
+.of-elevated {
+  background-color: var(--of-surface-elevated);
+  border: 1px solid var(--of-border);
+}
+
+.of-btn-primary {
+  background-color: var(--of-accent);
+  color: var(--of-accent-fg);
+}
+
+.of-btn-primary:hover:not(:disabled) {
+  background-color: var(--of-accent-hover);
+}
+
+.of-btn-secondary {
+  background-color: var(--of-surface-elevated);
+  border: 1px solid var(--of-border);
+  color: var(--of-fg);
+}
+
+.of-btn-secondary:hover:not(:disabled) {
+  border-color: var(--of-accent);
+}

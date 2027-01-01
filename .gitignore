@@ -1,0 +1,18 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+
+# Node / pnpm
+node_modules/
+dist/
+.pnpm-store/
+
+# Tauri generated / local packs
+apps/omniforge-app/src-tauri/gen/
+packs/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+.env.local

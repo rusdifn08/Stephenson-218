@@ -1,0 +1,144 @@
+export type ViewId =
+  | 'home'
+  | 'downloader'
+  | 'image-lab'
+  | 'pdf-suite'
+  | 'micro-apps'
+  | 'system-tools'
+  | 'launcher-hub'
+  | 'settings';
+
+export interface PillarDef {
+  id: string;
+  labelId: string;
+  labelEn: string;
+  targetView: ViewId;
+  tierBadge: string;
+  status: 'ready' | 'planned';
+}
+
+export const PILLARS: PillarDef[] = [
+  {
+    id: 'converter-pdf',
+    labelId: '1. Konverter & PDF',
+    labelEn: '1. Converter & PDF',
+    targetView: 'pdf-suite',
+    tierBadge: 'T1/T2',
+    status: 'ready',
+  },
+  {
+    id: 'downloader',
+    labelId: '2. Downloader & IDM',
+    labelEn: '2. Downloader & IDM',
+    targetView: 'downloader',
+    tierBadge: 'T1/T3',
+    status: 'ready',
+  },
+  {
+    id: 'scanner',
+    labelId: '3. Document Scanner',
+    labelEn: '3. Document Scanner',
+    targetView: 'pdf-suite',
+    tierBadge: 'T1/T5',
+    status: 'planned',
+  },
+  {
+    id: 'design-media',
+    labelId: '4. Editing & Grafis',
+    labelEn: '4. Editing & Graphics',
+    targetView: 'image-lab',
+    tierBadge: 'T1/T4',
+    status: 'ready',
+  },
+  {
+    id: '3d-cad',
+    labelId: '5. 3D & CAD',
+    labelEn: '5. 3D & CAD',
+    targetView: 'launcher-hub',
+    tierBadge: 'T2/T4',
+    status: 'ready',
+  },
+  {
+    id: 'office',
+    labelId: '6. Office & Catatan',
+    labelEn: '6. Office & Notes',
+    targetView: 'launcher-hub',
+    tierBadge: 'T2/T4',
+    status: 'ready',
+  },
+  {
+    id: 'utilities',
+    labelId: '7. Utilitas & Sistem',
+    labelEn: '7. Utilities & System',
+    targetView: 'system-tools',
+    tierBadge: 'T1/T2',
+    status: 'ready',
+  },
+];
+
+export interface CommandItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  view: ViewId;
+  keywords: string[];
+}
+
+export const COMMAND_ITEMS: CommandItem[] = [
+  {
+    id: 'cmd-home',
+    title: 'Beranda & Universal Dropzone',
+    subtitle: 'Dashboard utama & drag-drop file',
+    view: 'home',
+    keywords: ['home', 'beranda', 'dropzone', 'dashboard'],
+  },
+  {
+    id: 'cmd-downloader',
+    title: 'Multi-Stream Downloader (IDM-Style — Tier 1 Rust)',
+    subtitle: 'Unduh file paralel HTTP Range (1-8 koneksi) + verifikasi SHA-256',
+    view: 'downloader',
+    keywords: ['download', 'unduh', 'idm', 'accelerator', 'range', 'reqwest'],
+  },
+  {
+    id: 'cmd-oxipng',
+    title: 'PNG Optimizer (oxipng — Tier 1 Rust)',
+    subtitle: 'Kompresi PNG lossless paralel dengan Rayon',
+    view: 'image-lab',
+    keywords: ['png', 'image', 'gambar', 'compress', 'kompres', 'oxipng'],
+  },
+  {
+    id: 'cmd-pdf',
+    title: 'PDF Suite (lopdf — Tier 1 Rust)',
+    subtitle: 'Inspeksi, Gabung (Merge), & Pisah (Split) PDF lokal',
+    view: 'pdf-suite',
+    keywords: ['pdf', 'merge', 'gabung', 'split', 'pisah', 'lopdf', 'info'],
+  },
+  {
+    id: 'cmd-micro',
+    title: 'Micro-Apps Sandbox & Omni-Tools (Tier 2)',
+    subtitle: 'JSON, Base64, SHA-256, Text Stats & Git Submodule iib0011/omni-tools',
+    view: 'micro-apps',
+    keywords: ['json', 'base64', 'hash', 'sha256', 'omni-tools', 'wasm', 'sandbox'],
+  },
+  {
+    id: 'cmd-system',
+    title: 'Duplicate Finder & Bulk Renamer (Tier 1 Rust)',
+    subtitle: 'Pencari file duplikat 2-tahap ala czkawka & pengubah nama massal',
+    view: 'system-tools',
+    keywords: ['duplicate', 'duplikat', 'czkawka', 'rename', 'bulk', 'system', 'file'],
+  },
+  {
+    id: 'cmd-launcher',
+    title: 'Unified Portable App Launcher (Tier 4)',
+    subtitle: 'PhotoCraft, PDFCraft, CADCraft, Blender, FreeCAD, LibreOffice, Krita, OBS',
+    view: 'launcher-hub',
+    keywords: ['launcher', 'blender', 'freecad', 'librecad', 'libreoffice', 'onlyoffice', 'krita', 'obs', 'photocraft', 'cadcraft'],
+  },
+  {
+    id: 'cmd-settings',
+    title: 'Pengaturan, Sidecar Manager & Lisensi',
+    subtitle: 'Tema Terang/Gelap, Bahasa ID/EN, Sidecar Manager (Tier 3), & Opsi B',
+    view: 'settings',
+    keywords: ['settings', 'pengaturan', 'theme', 'tema', 'license', 'lisensi', 'sidecar', 'yt-dlp', 'ffmpeg'],
+  },
+];

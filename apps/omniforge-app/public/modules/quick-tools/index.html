@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OmniForge Quick Tools Sandbox</title>
+    <style>
+      :root {
+        --of-bg: #0b0e14;
+        --of-surface: #121722;
+        --of-surface-elevated: #1a2130;
+        --of-border: #263044;
+        --of-fg: #e8edf5;
+        --of-muted: #8fa0b8;
+        --of-accent: #3b82f6;
+        --of-accent-fg: #ffffff;
+        --of-success: #10b981;
+        --of-danger: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--of-bg);
+        color: var(--of-fg);
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        font-size: 14px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .tab {
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--of-border);
+        background: var(--of-surface);
+        color: var(--of-muted);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .tab.active {
+        background: var(--of-accent);
+        color: var(--of-accent-fg);
+        border-color: var(--of-accent);
+      }
+      .card {
+        background: var(--of-surface);
+        border: 1px solid var(--of-border);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 150px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid var(--of-border);
+        background: var(--of-surface-elevated);
+        color: var(--of-fg);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        resize: vertical;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      button.action {
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--of-border);
+        background: var(--of-surface-elevated);
+        color: var(--of-fg);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.action.primary {
+        background: var(--of-accent);
+        color: var(--of-accent-fg);
+        border-color: var(--of-accent);
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--of-muted);
+        margin-top: 8px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .stat-box {
+        background: var(--of-surface-elevated);
+        border: 1px solid var(--of-border);
+        border-radius: 10px;
+        padding: 10px;
+      }
+      .stat-val { font-size: 20px; font-weight: 700; }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        background: var(--of-surface-elevated);
+        border: 1px solid var(--of-border);
+        color: var(--of-muted);
+        margin-bottom: 10px;
+      }
+      .err { color: var(--of-danger); font-size: 12px; margin-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="badge">Tier 2 Sandboxed Micro-App • @omniforge/bridge v1 • Offline Ready</div>
+    <div class="tabs">
+      <button class="tab active" data-tab="json">JSON Formatter</button>
+      <button class="tab" data-tab="base64">Base64</button>
+      <button class="tab" data-tab="hash">SHA-256 Hash</button>
+      <button class="tab" data-tab="stats">Text Stats</button>
+    </div>
+
+    <div class="card">
+      <textarea id="input" placeholder="Paste text, JSON, or input data here..."></textarea>
+      <div class="actions" id="actions"></div>
+      <textarea id="output" readonly placeholder="Output will appear here..."></textarea>
+      <div id="extra"></div>
+      <div id="err" class="err"></div>
+      <div class="meta">Zero network calls • Isolated iframe • Theme synced from OmniForge Host Shell</div>
+    </div>
+
+    <script>
+      const inputEl = document.getElementById('input');
+      const outputEl = document.getElementById('output');
+      const actionsEl = document.getElementById('actions');
+      const extraEl = document.getElementById('extra');
+      const errEl = document.getElementById('err');
+      let currentTab = 'json';
+
+      function applyTokens(tokens) {
+        if (!tokens) return;
+        const root = document.documentElement.style;
+        const map = {
+          bg: '--of-bg',
+          surface: '--of-surface',
+          surfaceElevated: '--of-surface-elevated',
+          border: '--of-border',
+          fg: '--of-fg',
+          muted: '--of-muted',
+          accent: '--of-accent',
+          accentFg: '--of-accent-fg',
+          success: '--of-success',
+          danger: '--of-danger',
+        };
+        for (const [k, cssVar] of Object.entries(map)) {
+          if (tokens[k]) root.setProperty(cssVar, tokens[k]);
+        }
+      }
+
+      function sendBridge(namespace, action, payload) {
+        const id = Date.now() + '-' + Math.random().toString(16).slice(2);
+        window.parent.postMessage({ v: 1, id, namespace, action, payload }, '*');
+      }
+
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg || msg.v !== 1) return;
+        if (msg.topic === 'theme:changed') {
+          applyTokens(msg.payload?.tokens);
+        } else if (msg.ok && msg.data && msg.data.tokens) {
+          applyTokens(msg.data.tokens);
+        }
+      });
+
+      function setErr(msg) { errEl.textContent = msg || ''; }
+
+      function copyOut() {
+        if (!outputEl.value) return;
+        sendBridge('clipboard', 'writeText', { text: outputEl.value });
+        sendBridge('notify', 'toast', { level: 'success', message: 'Copied via @omniforge/bridge!' });
+      }
+
+      function makeBtn(label, primary, onClick) {
+        const b = document.createElement('button');
+        b.className = 'action' + (primary ? ' primary' : '');
+        b.textContent = label;
+        b.onclick = () => { setErr(''); onClick(); };
+        return b;
+      }
+
+      function updateStats() {
+        if (currentTab !== 'stats') return;
+        const text = inputEl.value;
+        const chars = text.length;
+        const charsNoWs = text.replace(/\s+/g, '').length;
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        const lines = text ? text.split(/\r?\n/).length : 0;
+        outputEl.value = `Words: ${words}\nCharacters: ${chars} (no whitespace: ${charsNoWs})\nLines: ${lines}`;
+        extraEl.innerHTML = `<div class="stats">
+          <div class="stat-box"><div class="stat-val">${words}</div><div class="meta">Words</div></div>
+          <div class="stat-box"><div class="stat-val">${chars}</div><div class="meta">Characters</div></div>
+          <div class="stat-box"><div class="stat-val">${lines}</div><div class="meta">Lines</div></div>
+        </div>`;
+      }
+
+      function renderActions() {
+        actionsEl.innerHTML = '';
+        extraEl.innerHTML = '';
+        setErr('');
+        if (currentTab === 'json') {
+          actionsEl.append(
+            makeBtn('Format (2 spaces)', true, () => {
+              try {
+                outputEl.value = JSON.stringify(JSON.parse(inputEl.value), null, 2);
+                sendBridge('notify', 'toast', { level: 'success', message: 'Valid JSON formatted!' });
+              } catch (e) { setErr(String(e)); }
+            }),
+            makeBtn('Minify', false, () => {
+              try { outputEl.value = JSON.stringify(JSON.parse(inputEl.value)); }
+              catch (e) { setErr(String(e)); }
+            }),
+            makeBtn('Copy Output', false, copyOut)
+          );
+        } else if (currentTab === 'base64') {
+          actionsEl.append(
+            makeBtn('Encode Base64', true, () => {
+              try {
+                const bytes = new TextEncoder().encode(inputEl.value);
+                let bin = '';
+                bytes.forEach((b) => (bin += String.fromCharCode(b)));
+                outputEl.value = btoa(bin);
+              } catch (e) { setErr(String(e)); }
+            }),
+            makeBtn('Decode Base64', false, () => {
+              try {
+                const bin = atob(inputEl.value.trim());
+                const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+                outputEl.value = new TextDecoder().decode(bytes);
+              } catch (e) { setErr('Invalid Base64: ' + String(e)); }
+            }),
+            makeBtn('Copy Output', false, copyOut)
+          );
+        } else if (currentTab === 'hash') {
+          actionsEl.append(
+            makeBtn('Compute SHA-256', true, async () => {
+              const data = new TextEncoder().encode(inputEl.value);
+              const buf = await crypto.subtle.digest('SHA-256', data);
+              const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+              outputEl.value = hex;
+              sendBridge('notify', 'toast', { level: 'info', message: 'SHA-256 calculated locally' });
+            }),
+            makeBtn('Copy Hash', false, copyOut)
+          );
+        } else {
+          actionsEl.append(makeBtn('Analyze Text', true, updateStats), makeBtn('Copy Report', false, copyOut));
+          updateStats();
+        }
+      }
+
+      document.querySelectorAll('.tab').forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+          btn.classList.add('active');
+          currentTab = btn.dataset.tab;
+          renderActions();
+        };
+      });
+
+      inputEl.addEventListener('input', updateStats);
+      renderActions();
+      sendBridge('theme', 'getTokens');
+    </script>
+  </body>
+</html>

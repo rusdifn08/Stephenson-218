@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp",
+      "kind": "cli-binary",
+      "license": "Unlicense",
+      "platforms": ["windows", "macos", "linux"],
+      "version": "latest",
+      "description": "Mesin pengunduh video/audio dari 1.000+ situs beserta playlist & subtitle.",
+      "notes": "Wajib tampilkan disclaimer hak cipta sebelum digunakan."
+    },
+    {
+      "id": "ffmpeg-lgpl",
+      "name": "FFmpeg (Build LGPL)",
+      "kind": "cli-binary",
+      "license": "LGPL-2.1-or-later",
+      "platforms": ["windows", "macos", "linux"],
+      "version": "latest",
+      "description": "Transcoder video/audio lintas format & post-processing downloader.",
+      "notes": "Gunakan build LGPL resmi untuk kepatuhan Opsi B."
+    },
+    {
+      "id": "pandoc",
+      "name": "Pandoc",
+      "kind": "cli-binary",
+      "license": "GPL-2.0-or-later",
+      "platforms": ["windows", "macos", "linux"],
+      "version": "latest",
+      "description": "Konverter dokumen universal (DOCX, MD, EPUB, LaTeX, HTML, ODT).",
+      "notes": "Dieksekusi sebagai proses CLI terpisah (Tier 3)."
+    },
+    {
+      "id": "ocrs-models",
+      "name": "ocrs OCR Models (.rten)",
+      "kind": "model-data",
+      "license": "MIT OR Apache-2.0",
+      "platforms": ["windows", "macos", "linux", "android"],
+      "version": "latest",
+      "description": "Model bobot deteksi teks & pengenalan karakter offline murni Rust.",
+      "notes": "File data murni — aman diunduh di Android (patuh W^X)."
+    }
+  ]
+}

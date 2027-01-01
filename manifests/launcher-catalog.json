@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-31T00:00:00Z",
+  "apps": [
+    {
+      "id": "storytold-photocraft",
+      "name": "PhotoCraft",
+      "pillar": "design-media",
+      "license": "MIT OR Apache-2.0",
+      "description": "Editor foto layer, mask, brush, dan .PSD berbasis Pure Rust + egui.",
+      "version": "latest",
+      "portableStrategy": "app-data-subdir",
+      "fileAssociations": [".psd", ".png", ".jpg", ".jpeg", ".webp"],
+      "homepage": "https://github.com/storytold/photocraft",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/storytold/photocraft/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 0,
+          "archiveType": "zip",
+          "executableRelPath": "photocraft.exe"
+        }
+      }
+    },
+    {
+      "id": "storytold-pdfcraft",
+      "name": "PDFCraft",
+      "pillar": "converter-pdf",
+      "license": "MIT OR Apache-2.0",
+      "description": "Pembaca, editor, penggabung, dan pengaman PDF berbasis Pure Rust.",
+      "version": "latest",
+      "portableStrategy": "app-data-subdir",
+      "fileAssociations": [".pdf"],
+      "homepage": "https://github.com/storytold/pdfcraft",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/storytold/pdfcraft/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 0,
+          "archiveType": "zip",
+          "executableRelPath": "pdfcraft.exe"
+        }
+      }
+    },
+    {
+      "id": "storytold-cadcraft",
+      "name": "CADCraft",
+      "pillar": "3d-cad",
+      "license": "MIT OR Apache-2.0",
+      "description": "CAD 2D dan drafting teknis dengan command line ala AutoCAD (DXF/DWG).",
+      "version": "latest",
+      "portableStrategy": "app-data-subdir",
+      "fileAssociations": [".dxf", ".dwg"],
+      "homepage": "https://github.com/storytold/cadcraft",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/storytold/cadcraft/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 0,
+          "archiveType": "zip",
+          "executableRelPath": "cadcraft.exe"
+        }
+      }
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "pillar": "3d-cad",
+      "license": "GPL-2.0-or-later",
+      "description": "Suite 3D modeling, sculpting, animasi, simulasi, dan rendering industri.",
+      "version": "4.3.2",
+      "portableStrategy": "env-config-dir",
+      "fileAssociations": [".blend", ".obj", ".glb", ".gltf", ".stl", ".fbx"],
+      "homepage": "https://www.blender.org",
+      "targets": {
+        "windows-x64": {
+          "url": "https://download.blender.org/release/Blender4.3/blender-4.3.2-windows-x64.zip",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 356000000,
+          "archiveType": "zip",
+          "executableRelPath": "blender-4.3.2-windows-x64/blender.exe"
+        }
+      }
+    },
+    {
+      "id": "freecad",
+      "name": "FreeCAD",
+      "pillar": "3d-cad",
+      "license": "LGPL-2.0-or-later",
+      "description": "3D parametric CAD open-source untuk teknik mesin, BIM, dan simulasi.",
+      "version": "1.0.0",
+      "portableStrategy": "cli-config-flag",
+      "fileAssociations": [".fcstd", ".step", ".stp", ".iges", ".igs", ".stl"],
+      "homepage": "https://www.freecad.org",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/FreeCAD/FreeCAD/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 420000000,
+          "archiveType": "7z",
+          "executableRelPath": "bin/FreeCAD.exe"
+        }
+      }
+    },
+    {
+      "id": "librecad",
+      "name": "LibreCAD",
+      "pillar": "3d-cad",
+      "license": "GPL-2.0",
+      "description": "CAD 2D ringan untuk gambar teknik dan denah arsitektur format DXF.",
+      "version": "2.2.0",
+      "portableStrategy": "app-data-subdir",
+      "fileAssociations": [".dxf"],
+      "homepage": "https://librecad.org",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/LibreCAD/LibreCAD/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 45000000,
+          "archiveType": "zip",
+          "executableRelPath": "LibreCAD.exe"
+        }
+      }
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice",
+      "pillar": "office",
+      "license": "MPL-2.0",
+      "description": "Paket Office desktop penuh (Writer, Calc, Impress) kompatibel ODF & OOXML.",
+      "version": "24.8",
+      "portableStrategy": "cli-profile-flag",
+      "fileAssociations": [".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp"],
+      "homepage": "https://www.libreoffice.org",
+      "targets": {
+        "windows-x64": {
+          "url": "https://www.libreoffice.org/download/download-libreoffice/",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 350000000,
+          "archiveType": "zip",
+          "executableRelPath": "App/libreoffice/program/soffice.exe"
+        }
+      }
+    },
+    {
+      "id": "onlyoffice",
+      "name": "ONLYOFFICE Desktop Editors",
+      "pillar": "office",
+      "license": "AGPL-3.0",
+      "description": "Suite Office dengan kompatibilitas tata letak MS Office sangat tinggi.",
+      "version": "latest",
+      "portableStrategy": "app-data-subdir",
+      "fileAssociations": [".docx", ".xlsx", ".pptx"],
+      "homepage": "https://github.com/ONLYOFFICE/DesktopEditors",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/ONLYOFFICE/DesktopEditors/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 280000000,
+          "archiveType": "zip",
+          "executableRelPath": "DesktopEditors.exe"
+        }
+      }
+    },
+    {
+      "id": "krita",
+      "name": "Krita",
+      "pillar": "design-media",
+      "license": "GPL-3.0",
+      "description": "Studio lukis digital, ilustrasi profesional, komik, dan animasi 2D.",
+      "version": "5.2",
+      "portableStrategy": "env-config-dir",
+      "fileAssociations": [".kra", ".psd", ".png", ".jpg"],
+      "homepage": "https://krita.org",
+      "targets": {
+        "windows-x64": {
+          "url": "https://krita.org/en/download/",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 160000000,
+          "archiveType": "zip",
+          "executableRelPath": "bin/krita.exe"
+        }
+      }
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "pillar": "design-media",
+      "license": "GPL-2.0",
+      "description": "Standar industri perekaman layar dan livestreaming multi-sumber.",
+      "version": "31.0",
+      "portableStrategy": "cli-portable-flag",
+      "fileAssociations": [],
+      "homepage": "https://obsproject.com",
+      "targets": {
+        "windows-x64": {
+          "url": "https://github.com/obsproject/obs-studio/releases/latest",
+          "sha256": "PENDING_UPSTREAM_PIN",
+          "sizeBytes": 150000000,
+          "archiveType": "zip",
+          "executableRelPath": "bin/64bit/obs64.exe"
+        }
+      }
+    }
+  ]
+}
