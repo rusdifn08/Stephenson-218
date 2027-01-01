@@ -20,6 +20,7 @@ tokio.workspace = true
 omni-core = { path = "../../../crates/omni-core" }
 omni-image = { path = "../../../crates/omni-image" }
 omni-pdf = { path = "../../../crates/omni-pdf" }
+omni-notes = { path = "../../../crates/omni-notes" }
 omni-downloader = { path = "../../../crates/omni-downloader" }
 omni-scanner = { path = "../../../crates/omni-scanner" }
 omni-localsend = { path = "../../../crates/omni-localsend" }

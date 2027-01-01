@@ -194,6 +194,33 @@ export interface TransferResult {
   verified: boolean;
 }
 
+export interface FileSearchHit {
+  path: string;
+  name: string;
+  sizeBytes: number;
+}
+
+export interface TextSearchHit {
+  path: string;
+  lineNumber: number;
+  lineText: string;
+}
+
+export interface NoteSummary {
+  slug: string;
+  title: string;
+  updatedAtMs: number;
+  sizeBytes: number;
+}
+
+export interface MarkdownRenderResult {
+  html: string;
+  wordCount: number;
+  headingCount: number;
+  taskTotal: number;
+  taskDone: number;
+}
+
 export async function getShellCapabilities(): Promise<ShellCapabilities> {
   if (!isTauriRuntime()) {
     return {
@@ -399,4 +426,71 @@ export async function sendLocalSendFile(
   filePath: string,
 ): Promise<TransferResult> {
   return invoke<TransferResult>('localsend_send_file', { ip, port, filePath });
+}
+
+export async function searchFilesFast(
+  rootDir: string,
+  query: string,
+  maxResults = 100,
+): Promise<FileSearchHit[]> {
+  return invoke<FileSearchHit[]>('sys_search_files', { rootDir, query, maxResults });
+}
+
+export async function searchTextRipgrep(
+  rootDir: string,
+  pattern: string,
+  caseInsensitive: boolean,
+  maxMatches = 100,
+): Promise<TextSearchHit[]> {
+  return invoke<TextSearchHit[]>('sys_search_text', {
+    rootDir,
+    pattern,
+    caseInsensitive,
+    maxMatches,
+  });
+}
+
+export async function listMarkdownNotes(): Promise<NoteSummary[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<NoteSummary[]>('notes_list');
+}
+
+export async function readMarkdownNote(slug: string): Promise<string> {
+  return invoke<string>('notes_read', { slug });
+}
+
+export async function saveMarkdownNote(slug: string, content: string): Promise<NoteSummary> {
+  return invoke<NoteSummary>('notes_save', { slug, content });
+}
+
+export async function deleteMarkdownNote(slug: string): Promise<void> {
+  return invoke<void>('notes_delete', { slug });
+}
+
+export async function renderMarkdownPreview(markdown: string): Promise<MarkdownRenderResult> {
+  if (!isTauriRuntime()) {
+    return {
+      html: `<pre>${markdown.replace(/</g, '&lt;')}</pre>`,
+      wordCount: markdown.split(/\s+/).filter(Boolean).length,
+      headingCount: 0,
+      taskTotal: 0,
+      taskDone: 0,
+    };
+  }
+  return invoke<MarkdownRenderResult>('notes_render', { markdown });
+}
+
+export async function exportMarkdownHtml(
+  title: string,
+  markdown: string,
+  outputPath: string,
+): Promise<number> {
+  return invoke<number>('notes_export_html', { title, markdown, outputPath });
+}
+
+export async function installLauncherOfflineZip(
+  appId: string,
+  zipPath: string,
+): Promise<unknown> {
+  return invoke('launcher_install_offline_zip', { appId, zipPath });
 }

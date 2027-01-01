@@ -79,6 +79,14 @@ pub fn run() {
             commands::sys_find_duplicates,
             commands::sys_preview_bulk_rename,
             commands::sys_apply_bulk_rename,
+            commands::sys_search_files,
+            commands::sys_search_text,
+            commands::notes_list,
+            commands::notes_read,
+            commands::notes_save,
+            commands::notes_delete,
+            commands::notes_render,
+            commands::notes_export_html,
             commands::scanner_detect_bounds,
             commands::scanner_process_page,
             commands::scanner_export_pdf,
@@ -93,6 +101,7 @@ pub fn run() {
             commands::launcher_register_existing,
             commands::launcher_unregister,
             commands::launcher_launch,
+            commands::launcher_install_offline_zip,
             commands::module_pack_status,
         ])
         .run(tauri::generate_context!())

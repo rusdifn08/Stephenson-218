@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { CopyCheck, FolderSearch, FileEdit, Check } from 'lucide-react';
+import { CopyCheck, FolderSearch, FileEdit, Check, Search } from 'lucide-react';
 import {
   applyBulkRename,
   findDuplicateFiles,
   formatBytes,
   isTauriRuntime,
   previewBulkRename,
+  searchFilesFast,
+  searchTextRipgrep,
   type DuplicateScanReport,
+  type FileSearchHit,
   type RenamePlanItem,
   type RenameRule,
+  type TextSearchHit,
 } from '../lib/tauri';
 
 interface SystemToolsViewProps {
@@ -17,7 +21,16 @@ interface SystemToolsViewProps {
 }
 
 export function SystemToolsView({ onToast }: SystemToolsViewProps) {
-  const [tab, setTab] = useState<'dups' | 'rename'>('dups');
+  const [tab, setTab] = useState<'search' | 'dups' | 'rename'>('search');
+
+  // Fast Search (ripgrep / fd)
+  const [searchMode, setSearchMode] = useState<'files' | 'text'>('text');
+  const [searchDir, setSearchDir] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [caseInsensitive, setCaseInsensitive] = useState(true);
+  const [searching, setSearching] = useState(false);
+  const [fileHits, setFileHits] = useState<FileSearchHit[]>([]);
+  const [textHits, setTextHits] = useState<TextSearchHit[]>([]);
 
   // Duplicate Finder state
   const [minSize, setMinSize] = useState(1);
@@ -48,10 +61,42 @@ export function SystemToolsView({ onToast }: SystemToolsViewProps) {
 
   const ensureTauri = () => {
     if (!isTauriRuntime()) {
-      onToast('info', 'Jalankan via Tauri Desktop untuk memindai/mengubah nama file lokal.');
+      onToast('info', 'Jalankan via Tauri Desktop untuk memindai/mencari file lokal.');
       return false;
     }
     return true;
+  };
+
+  const handlePickSearchDir = async () => {
+    if (!ensureTauri()) return;
+    const dir = await open({ directory: true, title: 'Pilih folder pencarian' });
+    if (!dir || Array.isArray(dir)) return;
+    setSearchDir(dir);
+  };
+
+  const handleRunSearch = async () => {
+    if (!ensureTauri() || !searchDir) {
+      if (isTauriRuntime() && !searchDir) onToast('warning', 'Pilih folder pencarian terlebih dahulu.');
+      return;
+    }
+    setSearching(true);
+    setFileHits([]);
+    setTextHits([]);
+    try {
+      if (searchMode === 'files') {
+        const res = await searchFilesFast(searchDir, searchQuery, 100);
+        setFileHits(res);
+        onToast('success', `Ditemukan ${res.length} file.`);
+      } else {
+        const res = await searchTextRipgrep(searchDir, searchQuery, caseInsensitive, 100);
+        setTextHits(res);
+        onToast('success', `Ditemukan ${res.length} kecocokan teks.`);
+      }
+    } catch (err) {
+      onToast('error', String(err));
+    } finally {
+      setSearching(false);
+    }
   };
 
   const handleScanDuplicates = async () => {
@@ -97,7 +142,7 @@ export function SystemToolsView({ onToast }: SystemToolsViewProps) {
       <div className="of-card flex flex-wrap items-center justify-between gap-3 p-6">
         <div>
           <div className="text-xs font-semibold" style={{ color: 'var(--of-success)' }}>
-            TIER 1 • NATIVE RUST (`crates/omni-sys` + Rayon)
+            TIER 1 • NATIVE RUST (`crates/omni-sys` + `ripgrep` / `fd` / Rayon)
           </div>
           <h2 className="mt-1 flex items-center gap-2 text-xl font-bold">
             <CopyCheck className="h-5 w-5" style={{ color: 'var(--of-accent)' }} />
@@ -105,7 +150,13 @@ export function SystemToolsView({ onToast }: SystemToolsViewProps) {
           </h2>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setTab('search')}
+            className={`${tab === 'search' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
+          >
+            Fast Search (rg/fd)
+          </button>
           <button
             onClick={() => setTab('dups')}
             className={`${tab === 'dups' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-lg px-3 py-1.5 text-xs font-semibold`}
@@ -121,7 +172,89 @@ export function SystemToolsView({ onToast }: SystemToolsViewProps) {
         </div>
       </div>
 
-      {tab === 'dups' ? (
+      {tab === 'search' && (
+        <div className="space-y-4">
+          <div className="of-card space-y-4 p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setSearchMode('text')}
+                className={`${searchMode === 'text' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-full px-3 py-1 text-xs font-semibold`}
+              >
+                Cari Isi Teks / Regex (`ripgrep`)
+              </button>
+              <button
+                onClick={() => setSearchMode('files')}
+                className={`${searchMode === 'files' ? 'of-btn-primary' : 'of-btn-secondary'} rounded-full px-3 py-1 text-xs font-semibold`}
+              >
+                Cari Nama File (`fd`)
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button onClick={handlePickSearchDir} className="of-btn-secondary rounded-lg px-3 py-2 font-semibold">
+                Pilih Folder
+              </button>
+              <span className="truncate font-mono" style={{ color: 'var(--of-muted)' }}>
+                {searchDir || '(belum dipilih)'}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleRunSearch()}
+                placeholder={searchMode === 'files' ? 'Contoh: .pdf atau laporan' : 'Contoh: OmniForge atau fn\\s+\\w+'}
+                className="of-elevated flex-1 rounded-lg px-3 py-2 font-mono text-xs outline-none"
+              />
+              <button
+                disabled={searching}
+                onClick={handleRunSearch}
+                className="of-btn-primary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                <Search className="h-4 w-4" /> {searching ? 'Mencari...' : 'Cari'}
+              </button>
+            </div>
+
+            {searchMode === 'text' && (
+              <label className="inline-flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={caseInsensitive}
+                  onChange={(e) => setCaseInsensitive(e.target.checked)}
+                />
+                Case-insensitive (otomatis melewati file biner & patuh <code>.gitignore</code>)
+              </label>
+            )}
+          </div>
+
+          {fileHits.length > 0 && (
+            <div className="of-card space-y-1.5 p-4 text-xs">
+              {fileHits.map((h) => (
+                <div key={h.path} className="of-elevated flex items-center justify-between gap-2 rounded px-3 py-2">
+                  <span className="truncate font-mono">{h.path}</span>
+                  <span className="shrink-0" style={{ color: 'var(--of-muted)' }}>{formatBytes(h.sizeBytes)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {textHits.length > 0 && (
+            <div className="of-card space-y-2 p-4 text-xs">
+              {textHits.map((h, i) => (
+                <div key={`${h.path}:${h.lineNumber}:${i}`} className="of-elevated space-y-0.5 rounded px-3 py-2">
+                  <div className="truncate font-mono font-semibold" style={{ color: 'var(--of-accent)' }}>
+                    {h.path}:{h.lineNumber}
+                  </div>
+                  <div className="truncate font-mono">{h.lineText}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'dups' && (
         <div className="space-y-4">
           <div className="of-card flex flex-wrap items-center justify-between gap-3 p-5">
             <label className="flex items-center gap-2 text-xs">
@@ -169,7 +302,9 @@ export function SystemToolsView({ onToast }: SystemToolsViewProps) {
             </div>
           )}
         </div>
-      ) : (
+      )}
+
+      {tab === 'rename' && (
         <div className="space-y-4">
           <div className="of-card space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">

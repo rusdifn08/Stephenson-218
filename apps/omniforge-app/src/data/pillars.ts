@@ -5,6 +5,7 @@ export type ViewId =
   | 'image-lab'
   | 'pdf-suite'
   | 'micro-apps'
+  | 'notes'
   | 'localsend'
   | 'system-tools'
   | 'launcher-hub'
@@ -64,8 +65,8 @@ export const PILLARS: PillarDef[] = [
     id: 'office',
     labelId: '6. Office & Catatan',
     labelEn: '6. Office & Notes',
-    targetView: 'launcher-hub',
-    tierBadge: 'T2/T4',
+    targetView: 'notes',
+    tierBadge: 'T1/T4',
     status: 'ready',
   },
   {
@@ -137,8 +138,15 @@ export const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['localsend', 'airdrop', 'transfer', 'wifi', 'lan', 'kirim'],
   },
   {
+    id: 'cmd-notes',
+    title: 'Catatan Markdown Offline (pulldown-cmark — Tier 1 Rust)',
+    subtitle: 'Editor scratchpad lokal, tabel GFM, checklist tugas & ekspor HTML',
+    view: 'notes',
+    keywords: ['notes', 'catatan', 'markdown', 'md', 'todo', 'scratchpad', 'office'],
+  },
+  {
     id: 'cmd-system',
-    title: 'Duplicate Finder & Bulk Renamer (Tier 1 Rust)',
+    title: 'Fast Search (ripgrep/fd), Duplicate Finder & Bulk Renamer',
     subtitle: 'Pencari file duplikat 2-tahap ala czkawka & pengubah nama massal',
     view: 'system-tools',
     keywords: ['duplicate', 'duplikat', 'czkawka', 'rename', 'bulk', 'system', 'file'],

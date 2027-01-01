@@ -12,6 +12,7 @@
     "check:rust": "cargo check --workspace",
     "test:rust": "cargo test --workspace",
     "audit:licenses": "node scripts/audit-licenses.mjs",
+    "check:budget": "node scripts/check-bundle-budget.mjs",
     "build:module:omni-tools": "node scripts/build-modules.mjs --module omni-tools",
     "android:init": "pnpm --filter omniforge-app tauri android init",
     "android:dev": "pnpm --filter omniforge-app tauri android dev"

@@ -6,6 +6,7 @@ import {
   ImageDown,
   FileText,
   Blocks,
+  StickyNote,
   Wifi,
   CopyCheck,
   Rocket,
@@ -28,6 +29,7 @@ import { ScannerView } from './views/ScannerView';
 import { ImageLabView } from './views/ImageLabView';
 import { PdfSuiteView } from './views/PdfSuiteView';
 import { MicroAppsView } from './views/MicroAppsView';
+import { NotesView } from './views/NotesView';
 import { LocalSendView } from './views/LocalSendView';
 import { SystemToolsView } from './views/SystemToolsView';
 import { LauncherHubView } from './views/LauncherHubView';
@@ -46,6 +48,7 @@ const VIEW_META: Record<ViewId, { labelKey: keyof typeof TRANSLATIONS.id; icon: 
   'image-lab': { labelKey: 'imageLab', icon: ImageDown },
   'pdf-suite': { labelKey: 'pdfSuite', icon: FileText },
   'micro-apps': { labelKey: 'microApps', icon: Blocks },
+  notes: { labelKey: 'notes', icon: StickyNote },
   localsend: { labelKey: 'localsend', icon: Wifi },
   'system-tools': { labelKey: 'systemTools', icon: CopyCheck },
   'launcher-hub': { labelKey: 'launcherHub', icon: Rocket },
@@ -59,6 +62,7 @@ const SIDEBAR_VIEWS: ViewId[] = [
   'image-lab',
   'pdf-suite',
   'micro-apps',
+  'notes',
   'localsend',
   'system-tools',
   'launcher-hub',
@@ -127,6 +131,8 @@ export function App() {
         return <PdfSuiteView onToast={pushToast} />;
       case 'micro-apps':
         return <MicroAppsView theme={theme} onToast={pushToast} />;
+      case 'notes':
+        return <NotesView onToast={pushToast} />;
       case 'localsend':
         return <LocalSendView onToast={pushToast} />;
       case 'system-tools':
@@ -170,7 +176,7 @@ export function App() {
               <div className="truncate">
                 <div className="text-sm font-bold leading-none">{t.appName}</div>
                 <div className="mt-0.5 text-[10px]" style={{ color: 'var(--of-muted)' }}>
-                  v0.1.0 • Wave 2
+                  v0.1.0 • Wave 3
                 </div>
               </div>
             </div>

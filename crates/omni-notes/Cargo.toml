@@ -1,0 +1,13 @@
+[package]
+name = "omni-notes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omni-core = { path = "../omni-core" }
+pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
+serde.workspace = true
+
+[dev-dependencies]
+uuid.workspace = true

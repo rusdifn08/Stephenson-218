@@ -296,6 +296,119 @@ pub fn install_portable_from_zip(
     })
 }
 
+pub fn validate_manifest_checksum(sha256: &str) -> Result<(), OmniError> {
+    let clean = sha256.trim();
+    if clean.eq_ignore_ascii_case("PENDING_UPSTREAM_PIN")
+        || clean.len() != 64
+        || !clean.chars().all(|c| c.is_ascii_hexdigit())
+    {
+        return Err(OmniError::InvalidInput {
+            message: format!(
+                "Manifest SHA-256 checksum is not pinned/valid yet ('{clean}'). Refusing untrusted auto-download."
+            ),
+        });
+    }
+    Ok(())
+}
+
+fn find_first_executable(dir: &Path) -> Option<PathBuf> {
+    for entry in std::fs::read_dir(dir).ok()?.filter_map(Result::ok) {
+        let p = entry.path();
+        if p.is_dir() {
+            if let Some(found) = find_first_executable(&p) {
+                return Some(found);
+            }
+        } else if cfg!(target_os = "windows") {
+            if p.extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("exe"))
+                .unwrap_or(false)
+            {
+                return Some(p);
+            }
+        } else {
+            return Some(p);
+        }
+    }
+    None
+}
+
+/// Imports a local portable `.zip` archive into `apps_root/<app_id>/offline/` with Zip-Slip protection.
+pub fn install_portable_offline_zip(
+    apps_root: &Path,
+    app_id: &str,
+    zip_path: &Path,
+) -> Result<AppInstallStatus, OmniError> {
+    if !zip_path.is_file() {
+        return Err(OmniError::NotFound {
+            item: zip_path.display().to_string(),
+        });
+    }
+    let catalog = default_catalog()?;
+    let entry = catalog
+        .apps
+        .iter()
+        .find(|a| a.id == app_id)
+        .ok_or_else(|| OmniError::NotFound {
+            item: format!("Catalog app '{app_id}'"),
+        })?;
+
+    let safe_id = validate_archive_entry_path(Path::new(app_id))?;
+    let staging = apps_root.join(".staging-offline").join(&safe_id);
+    let final_dir = apps_root.join(&safe_id).join(&entry.version);
+    let _ = std::fs::remove_dir_all(&staging);
+    std::fs::create_dir_all(&staging)?;
+
+    extract_zip_safe(zip_path, &staging)?;
+
+    let preferred_rel = entry
+        .targets
+        .get(current_target_key())
+        .map(|t| t.executable_rel_path.clone());
+
+    let found_rel = preferred_rel
+        .as_deref()
+        .and_then(|rel| {
+            let safe = validate_archive_entry_path(Path::new(rel)).ok()?;
+            if staging.join(&safe).is_file() {
+                Some(safe)
+            } else {
+                None
+            }
+        })
+        .or_else(|| {
+            let first = find_first_executable(&staging)?;
+            first.strip_prefix(&staging).ok().map(PathBuf::from)
+        })
+        .ok_or_else(|| OmniError::NotFound {
+            item: format!("No executable found inside offline ZIP for '{app_id}'"),
+        })?;
+
+    if let Some(parent) = final_dir.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    if final_dir.exists() {
+        let _ = std::fs::remove_dir_all(&final_dir);
+    }
+    std::fs::rename(&staging, &final_dir)?;
+
+    let exe_str = final_dir.join(found_rel).display().to_string();
+    let mut reg = load_registry(apps_root);
+    reg.entries.insert(
+        app_id.to_string(),
+        InstalledRecord {
+            version: entry.version.clone(),
+            executable_path: exe_str.clone(),
+            external: false,
+        },
+    );
+    save_registry(apps_root, &reg)?;
+    Ok(AppInstallStatus::Installed {
+        version: entry.version.clone(),
+        executable_path: exe_str,
+    })
+}
+
 pub fn launch_app(apps_root: &Path, app_id: &str, file_args: &[String]) -> Result<u32, OmniError> {
     let views = list_catalog_with_status(apps_root)?;
     let view = views
@@ -406,6 +519,14 @@ mod tests {
         )
         .unwrap();
         assert!(matches!(installed, AppInstallStatus::Installed { .. }));
+
+        // 3. Zero-trust checksum gate rejects placeholder
+        assert!(validate_manifest_checksum("PENDING_UPSTREAM_PIN").is_err());
+        assert!(validate_manifest_checksum(&sha).is_ok());
+
+        // 4. Offline ZIP fallback discovery
+        let offline_status = install_portable_offline_zip(&apps_root, "librecad", &zip_path).unwrap();
+        assert!(matches!(offline_status, AppInstallStatus::Installed { .. }));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

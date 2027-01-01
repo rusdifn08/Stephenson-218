@@ -7,6 +7,9 @@ license.workspace = true
 [dependencies]
 omni-core = { path = "../omni-core" }
 walkdir = "2"
+ignore = "0.4"
+grep-searcher = "0.1"
+grep-regex = "0.1"
 rayon.workspace = true
 serde.workspace = true
 

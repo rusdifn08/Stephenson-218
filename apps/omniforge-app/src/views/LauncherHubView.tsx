@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Rocket, ExternalLink, Smartphone, Play, FolderPlus, Trash2 } from 'lucide-react';
+import { Rocket, ExternalLink, Smartphone, Play, FolderPlus, Trash2, Archive } from 'lucide-react';
 import {
+  installLauncherOfflineZip,
   isTauriRuntime,
   launchLauncherApp,
   listLauncherCatalog,
@@ -64,6 +65,26 @@ export function LauncherHubView({ lang, onToast }: LauncherHubViewProps) {
     try {
       await unregisterLauncherApp(appId);
       onToast('info', `Registrasi ${name} dihapus.`);
+      refresh();
+    } catch (err) {
+      onToast('error', String(err));
+    }
+  };
+
+  const handleImportZip = async (appId: string, name: string) => {
+    if (!isTauriRuntime()) {
+      onToast('info', 'Jalankan via Tauri Desktop untuk mengimpor arsip portable .zip.');
+      return;
+    }
+    const zip = await open({
+      multiple: false,
+      title: `Pilih arsip portable .zip untuk ${name}`,
+      filters: [{ name: 'ZIP Archive', extensions: ['zip'] }],
+    });
+    if (!zip || Array.isArray(zip)) return;
+    try {
+      await installLauncherOfflineZip(appId, zip);
+      onToast('success', `${name} berhasil diekstrak portabel (Zip-Slip checked)!`);
       refresh();
     } catch (err) {
       onToast('error', String(err));
@@ -165,12 +186,20 @@ export function LauncherHubView({ lang, onToast }: LauncherHubViewProps) {
                       </button>
                     </>
                   ) : (
-                    <button
-                      onClick={() => handleRegister(app.id, app.name)}
-                      className="of-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold"
-                    >
-                      <FolderPlus className="h-3 w-3" /> Daftarkan Path
-                    </button>
+                    <>
+                      <button
+                        onClick={() => handleImportZip(app.id, app.name)}
+                        className="of-btn-primary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold"
+                      >
+                        <Archive className="h-3 w-3" /> Impor ZIP
+                      </button>
+                      <button
+                        onClick={() => handleRegister(app.id, app.name)}
+                        className="of-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold"
+                      >
+                        <FolderPlus className="h-3 w-3" /> Path
+                      </button>
+                    </>
                   )}
                 </div>
                 <a

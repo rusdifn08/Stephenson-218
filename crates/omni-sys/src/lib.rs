@@ -1,3 +1,7 @@
+use grep_regex::RegexMatcherBuilder;
+use grep_searcher::sinks::UTF8;
+use grep_searcher::{BinaryDetection, SearcherBuilder};
+use ignore::WalkBuilder;
 use omni_core::{sha256_bytes, sha256_file, OmniError};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -241,9 +245,146 @@ pub fn apply_bulk_rename(items: &[RenamePlanItem]) -> Result<usize, OmniError> {
     Ok(renamed)
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileSearchHit {
+    pub path: String,
+    pub name: String,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextSearchHit {
+    pub path: String,
+    pub line_number: u64,
+    pub line_text: String,
+}
+
+/// Fast filename search powered by `ignore::WalkBuilder` (respects `.gitignore` automatically).
+pub fn search_files(
+    root_dir: &Path,
+    query: &str,
+    max_results: usize,
+) -> Result<Vec<FileSearchHit>, OmniError> {
+    if !root_dir.is_dir() {
+        return Err(OmniError::NotFound {
+            item: root_dir.display().to_string(),
+        });
+    }
+    let needle = query.trim().to_ascii_lowercase();
+    let limit = max_results.clamp(1, 500);
+    let mut hits = Vec::new();
+
+    for entry in WalkBuilder::new(root_dir).build().filter_map(Result::ok) {
+        if !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
+            continue;
+        }
+        let path = entry.path();
+        let name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_string();
+        if needle.is_empty() || name.to_ascii_lowercase().contains(&needle) {
+            let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
+            hits.push(FileSearchHit {
+                path: path.display().to_string(),
+                name,
+                size_bytes,
+            });
+            if hits.len() >= limit {
+                break;
+            }
+        }
+    }
+    Ok(hits)
+}
+
+/// Fast content regex search powered by `ripgrep` crates (`ignore` + `grep-searcher` + `grep-regex`).
+pub fn search_text(
+    root_dir: &Path,
+    pattern: &str,
+    case_insensitive: bool,
+    max_matches: usize,
+) -> Result<Vec<TextSearchHit>, OmniError> {
+    if !root_dir.is_dir() {
+        return Err(OmniError::NotFound {
+            item: root_dir.display().to_string(),
+        });
+    }
+    if pattern.trim().is_empty() {
+        return Err(OmniError::InvalidInput {
+            message: "Search pattern cannot be empty".into(),
+        });
+    }
+
+    let matcher = RegexMatcherBuilder::new()
+        .case_insensitive(case_insensitive)
+        .build(pattern)
+        .map_err(|e| OmniError::InvalidInput {
+            message: format!("Invalid regex pattern: {e}"),
+        })?;
+
+    let mut searcher = SearcherBuilder::new()
+        .binary_detection(BinaryDetection::quit(b'\x00'))
+        .line_number(true)
+        .build();
+
+    let limit = max_matches.clamp(1, 300);
+    let mut hits = Vec::new();
+
+    for entry in WalkBuilder::new(root_dir).build().filter_map(Result::ok) {
+        if !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
+            continue;
+        }
+        let path = entry.path().to_path_buf();
+        let path_str = path.display().to_string();
+        let _ = searcher.search_path(
+            &matcher,
+            &path,
+            UTF8(|lnum, line| {
+                let trimmed = line.trim_end_matches(['\r', '\n']);
+                let preview: String = trimmed.chars().take(240).collect();
+                hits.push(TextSearchHit {
+                    path: path_str.clone(),
+                    line_number: lnum,
+                    line_text: preview,
+                });
+                Ok(hits.len() < limit)
+            }),
+        );
+        if hits.len() >= limit {
+            break;
+        }
+    }
+
+    Ok(hits)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_search_files_and_text_ripgrep() {
+        let dir = std::env::temp_dir().join(format!("omniforge-rg-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("notes.md"), "Hello OmniForge\nRust is blazing fast\n").unwrap();
+        std::fs::write(dir.join("todo.txt"), "Buy coffee\nBuild omniforge search\n").unwrap();
+        std::fs::write(dir.join("bin.dat"), b"hello\0omniforge\0binary").unwrap();
+
+        let files = search_files(&dir, "notes", 20).unwrap();
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].name, "notes.md");
+
+        let hits = search_text(&dir, r"omni\w+", true, 20).unwrap();
+        // Should find matches in notes.md and todo.txt, skipping binary bin.dat
+        assert_eq!(hits.len(), 2);
+        assert!(hits.iter().all(|h| !h.path.ends_with("bin.dat")));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn test_duplicate_finder_detects_identical_files() {

@@ -5,14 +5,18 @@ use omni_localsend::{
     detect_local_ip, discover_peers, send_file_to_peer, start_receiver, LocalSendReceiver,
     PeerInfo, ReceiverStatus, TransferResult,
 };
+use omni_notes::{
+    delete_note, export_note_to_html, get_notes_root_dir, list_notes, read_note,
+    render_markdown_to_html, save_note, MarkdownRenderResult, NoteSummary,
+};
 use omni_pdf::{inspect_pdf, merge_pdfs, split_pdf, PdfInfo};
 use omni_scanner::{
     detect_document_bounds, export_scans_to_pdf, process_scan_page, CornerPoints, ScanFilter,
     ScanPageResult,
 };
 use omni_sys::{
-    apply_bulk_rename, find_duplicates, preview_bulk_rename, DuplicateScanReport, RenamePlanItem,
-    RenameRule,
+    apply_bulk_rename, find_duplicates, preview_bulk_rename, search_files, search_text,
+    DuplicateScanReport, FileSearchHit, RenamePlanItem, RenameRule, TextSearchHit,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -297,6 +301,65 @@ pub fn sys_apply_bulk_rename(items: Vec<RenamePlanItem>) -> Result<usize, OmniEr
 }
 
 #[tauri::command]
+pub async fn sys_search_files(
+    root_dir: String,
+    query: String,
+    max_results: usize,
+) -> Result<Vec<FileSearchHit>, OmniError> {
+    let dir = PathBuf::from(root_dir);
+    tokio::task::spawn_blocking(move || search_files(&dir, &query, max_results))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub async fn sys_search_text(
+    root_dir: String,
+    pattern: String,
+    case_insensitive: bool,
+    max_matches: usize,
+) -> Result<Vec<TextSearchHit>, OmniError> {
+    let dir = PathBuf::from(root_dir);
+    tokio::task::spawn_blocking(move || search_text(&dir, &pattern, case_insensitive, max_matches))
+        .await
+        .map_err(|e| OmniError::Processing {
+            message: format!("Worker join error: {e}"),
+        })?
+}
+
+#[tauri::command]
+pub fn notes_list() -> Result<Vec<NoteSummary>, OmniError> {
+    list_notes(&get_notes_root_dir())
+}
+
+#[tauri::command]
+pub fn notes_read(slug: String) -> Result<String, OmniError> {
+    read_note(&get_notes_root_dir(), &slug)
+}
+
+#[tauri::command]
+pub fn notes_save(slug: String, content: String) -> Result<NoteSummary, OmniError> {
+    save_note(&get_notes_root_dir(), &slug, &content)
+}
+
+#[tauri::command]
+pub fn notes_delete(slug: String) -> Result<(), OmniError> {
+    delete_note(&get_notes_root_dir(), &slug)
+}
+
+#[tauri::command]
+pub fn notes_render(markdown: String) -> MarkdownRenderResult {
+    render_markdown_to_html(&markdown)
+}
+
+#[tauri::command]
+pub fn notes_export_html(title: String, markdown: String, output_path: String) -> Result<u64, OmniError> {
+    export_note_to_html(&title, &markdown, &PathBuf::from(output_path))
+}
+
+#[tauri::command]
 pub async fn scanner_detect_bounds(input_path: String) -> Result<CornerPoints, OmniError> {
     let p = PathBuf::from(input_path);
     tokio::task::spawn_blocking(move || detect_document_bounds(&p))
@@ -506,6 +569,25 @@ pub fn launcher_launch(app_id: String, file_args: Vec<String>) -> Result<u32, Om
         let _ = (app_id, file_args);
         Err(OmniError::UnsupportedPlatform {
             feature: "launcher_launch".into(),
+        })
+    }
+}
+
+#[tauri::command]
+pub fn launcher_install_offline_zip(app_id: String, zip_path: String) -> Result<serde_json::Value, OmniError> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let root = omni_launcher::get_apps_root_dir();
+        let status = omni_launcher::install_portable_offline_zip(&root, &app_id, &PathBuf::from(zip_path))?;
+        return serde_json::to_value(status).map_err(|e| OmniError::Processing {
+            message: e.to_string(),
+        });
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (app_id, zip_path);
+        Err(OmniError::UnsupportedPlatform {
+            feature: "launcher_install_offline_zip".into(),
         })
     }
 }

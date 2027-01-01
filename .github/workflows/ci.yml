@@ -1,0 +1,44 @@
+name: OmniForge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-and-license:
+    name: Frontend Build & Opsi B License Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/audit-licenses.mjs
+      - run: pnpm --filter omniforge-app build
+
+  rust-tests-and-budget:
+    name: Windows Tests, Standalone EXE & Budget Gate (<18MB)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter omniforge-app build
+      - run: cargo test --workspace
+      - run: cargo build --release -p omniforge-app --features custom-protocol
+      - run: node scripts/check-bundle-budget.mjs
